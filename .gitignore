@@ -1,0 +1,34 @@
+# Allowlist: ignore everything, then re-include only the shared, non-personal files.
+# Anything new is private by default. Never force-add personal files.
+/*
+
+!/.gitignore
+!/AGENTS.md
+!/CLAUDE.md
+!/README.md
+!/SETUP.md
+!/MEMORY.example.md
+!/JobHunt OS.bat
+
+!/prompts/
+!/skills/
+
+!/os/
+/os/overrides.json
+/os/__pycache__/
+
+# profile/: only templates and the generic bullet library
+!/profile/
+/profile/*
+!/profile/*.example.*
+!/profile/resume-bullet-library.md
+
+# outreach/: only the generic templates (LinkedIn export, logs and state stay private)
+!/outreach/
+/outreach/*
+!/outreach/outreach_templates.md
+
+# LaTeX build leftovers anywhere
+*.aux
+*.log
+*.out
