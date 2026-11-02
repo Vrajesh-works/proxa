@@ -7,6 +7,8 @@ A Claude-driven job search system:
 - **JobHunt OS dashboard** (`os/`): a local page at http://127.0.0.1:8765 showing your pipeline, outreach and inbox. Standard library Python only.
 - **Skills** (`skills/`): resume-writer, cold-email-writer and linkedin-data.
 
+![JobHunt OS dashboard (demo data)](docs/dashboard.png)
+
 ## Setup
 
 1. Clone this repo.
