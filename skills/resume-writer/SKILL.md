@@ -91,6 +91,8 @@ Now fill my blank LaTeX template (profile\resume_template.tex) using the researc
 - You can change any numbers or percentages if you think it will suit better for that job role, as long as the figure is still realistic
 - You can put any point across all experiences that makes sense for the job, is technically sound, and is something I could justify in an interview
 - Exactly 1 Agile bullet on the whole resume: a 1-line bullet in the PRIMARY ROLE (its last 1-line slot), written at entry level, e.g. "Worked on assigned Jira tickets in two-week Agile sprints and joined daily standups, code reviews and retrospectives". Never claim product owner or lead work anywhere (planning sprints, estimating stories, creating or writing tickets or user stories, splitting epics, managing a backlog, writing requirements, specs or acceptance criteria, training users). No Agile bullet in the SUPPORT ROLE or other roles.
+- Kurm: ONE project per resume. Pick the single Kurm Infotech project (company-projects.md) that best fits the JD and write all 4 Kurm bullets about it, in the JD's main backend language when it fits. Do not default to the Stripe/PayPal eLearning + SQL reports bullets.
+- Never write "99.9%" uptime/reliability in any bullet (looks vague/fake), even if a source lists it.
 - One backend language per company: each experience uses ONE main backend language/stack (Java, Python, C#/.NET, Node.js, Go...). Never mix two backend languages inside one company. JavaScript/TypeScript as that role's front end and SQL are fine. Skills "Languages" lists only languages used in the bullets.
 
 ### RULES FOR PROJECTS
