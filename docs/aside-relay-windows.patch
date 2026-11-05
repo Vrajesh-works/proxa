@@ -1,0 +1,208 @@
+diff --git a/config.py b/config.py
+index 1552d82..fff58d6 100644
+--- a/config.py
++++ b/config.py
+@@ -11,8 +11,22 @@ see README for every key.
+ from __future__ import annotations
+ 
+ import os
++import subprocess
++import sys
+ from pathlib import Path
+ 
++# Windows: the relay runs under pythonw (no console), so every console child
++# (aside.exe, tasklist) would otherwise get its own flashing console window.
++# asyncio.create_subprocess_exec also goes through subprocess.Popen on Windows.
++if sys.platform == "win32":
++    _orig_popen_init = subprocess.Popen.__init__
++
++    def _popen_init_no_window(self, *args, **kwargs):
++        kwargs["creationflags"] = kwargs.get("creationflags", 0) | subprocess.CREATE_NO_WINDOW
++        _orig_popen_init(self, *args, **kwargs)
++
++    subprocess.Popen.__init__ = _popen_init_no_window
++
+ HOME = Path.home()
+ APP_NAME = "aside-relay"
+ BASE_DIR = Path(__file__).resolve().parent
+@@ -63,8 +77,11 @@ ASIDE_BIN = str(Path(_env("ASIDE_BIN", str(HOME / ".local/bin/aside"))).expandus
+ # account makes the bridge look in the wrong place for sessions. Every CLI call
+ # passes it explicitly; set it empty to leave the choice to the CLI.
+ ASIDE_ACCOUNT = _env("ASIDE_ACCOUNT", "u0")
++# The CLI also accepts "u0:<profile-id>" to pin a browser profile; the numeric
++# account (user dir, daemon accountId) is the part before the colon.
++ASIDE_ACCOUNT_NUM = int(ASIDE_ACCOUNT.split(":", 1)[0].lstrip("u") or "0")
+ ASIDE_USER_DIR = Path(_env("ASIDE_USER_DIR",
+-                           str(HOME / ".aside/u" / (ASIDE_ACCOUNT.lstrip("u") or "0")))).expanduser()
++                           str(HOME / ".aside/u" / str(ASIDE_ACCOUNT_NUM)))).expanduser()
+ SESSIONS_DIR = ASIDE_USER_DIR / "sessions"
+ # Attachments live here. The repl sandbox rejects paths outside
+ # "Project and session roots", but the Aside user root is allowed (measured).
+diff --git a/daemon.py b/daemon.py
+index d820dd2..82341d0 100644
+--- a/daemon.py
++++ b/daemon.py
+@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
+ 
+ import config
+ 
+-ACCOUNT_ID = int(config.ASIDE_ACCOUNT.lstrip("u") or "0")
++ACCOUNT_ID = config.ASIDE_ACCOUNT_NUM
+ AUTH_CHALLENGE_PATH = "/auth/daemon/challenge"
+ AUTH_SESSION_PATH = "/auth/daemon/session"
+ 
+diff --git a/runner.py b/runner.py
+index ec5925c..06bbfb3 100644
+--- a/runner.py
++++ b/runner.py
+@@ -19,18 +19,24 @@ CLI 인터페이스(2026-09-09 실측, `aside --help`):
+ from __future__ import annotations
+ 
+ import asyncio
+-import fcntl
+ import json
+ import logging
+ import os
+-import pty
+ import re
+ import shutil
+ import signal
+ import struct
++import sys
+ import tempfile
+-import termios
+ import time
++
++IS_WINDOWS = sys.platform == "win32"
++if IS_WINDOWS:
++    from winpty import PtyProcess
++else:
++    import fcntl
++    import pty
++    import termios
+ import uuid
+ from dataclasses import dataclass, field
+ from pathlib import Path
+@@ -50,12 +56,39 @@ _BROWSER_START_RETRY_DELAYS = (1, 2)
+ session_lock = asyncio.Lock()
+ 
+ 
++class _WinPty:
++    """Windows 용 ConPTY 래퍼. asyncio Process(pid/wait/terminate)와 master fd(read/close)를 겸한다."""
++
++    def __init__(self, proc: "PtyProcess"):
++        self._proc = proc
++        self.pid = proc.pid
++        self.returncode: int | None = None
++
++    def read(self) -> bytes:
++        try:
++            return self._proc.read(65536).encode("utf-8", "replace")
++        except EOFError:
++            return b""
++
++    async def wait(self) -> int:
++        while self._proc.isalive():
++            await asyncio.sleep(0.2)
++        self.returncode = self._proc.exitstatus or 0
++        return self.returncode
++
++    def terminate(self) -> None:
++        self._proc.terminate(force=True)
++
++    def close(self) -> None:
++        pass
++
++
+ @dataclass
+ class Run:
+     session_id: str | None
+     prompt: str
+     proc: asyncio.subprocess.Process
+-    master_fd: int
++    master_fd: int | _WinPty
+     stream_log_path: str
+     stream_id: str = field(default_factory=lambda: uuid.uuid4().hex)
+     started_at: float = field(default_factory=time.time)
+@@ -104,7 +137,7 @@ async def _drain(run: Run) -> None:
+ 
+     def _read() -> bytes | None:
+         try:
+-            return os.read(fd, 65536)
++            return fd.read() if isinstance(fd, _WinPty) else os.read(fd, 65536)
+         except OSError:
+             return None
+ 
+@@ -115,10 +148,11 @@ async def _drain(run: Run) -> None:
+         chunks.append(data)
+     raw = b"".join(chunks).decode("utf-8", "replace")
+     run.output = _strip_ansi(raw).strip()
+-    try:
+-        os.close(fd)
+-    except OSError:
+-        pass
++    if not isinstance(fd, _WinPty):
++        try:
++            os.close(fd)
++        except OSError:
++            pass
+     run.exit_code = await run.proc.wait()
+     run.finished_at = time.time()
+     if run.exit_code:
+@@ -260,9 +294,14 @@ def _strip_ansi(s: str) -> str:
+ 
+ 
+ async def _spawn(args: list[str]) -> tuple[asyncio.subprocess.Process, int]:
+-    master, slave = _open_pty()
+     env = dict(os.environ)
+     env["TERM"] = "xterm-256color"
++    if IS_WINDOWS:
++        proc = await asyncio.to_thread(
++            PtyProcess.spawn, [config.ASIDE_BIN, *args], env=env, dimensions=(50, 200))
++        win = _WinPty(proc)
++        return win, win
++    master, slave = _open_pty()
+     try:
+         proc = await asyncio.create_subprocess_exec(
+             config.ASIDE_BIN, *args,
+@@ -525,7 +564,7 @@ async def _reopen_browser_profile() -> bool:
+         if not isinstance(registry, dict):
+             return False
+         account = config.ASIDE_ACCOUNT
+-        account_id = int(account.removeprefix("u")) if account else registry["currentAccountId"]
++        account_id = config.ASIDE_ACCOUNT_NUM if account else registry["currentAccountId"]
+         profile_bindings = registry.get("profileAccountBindings", {})
+         if not isinstance(profile_bindings, dict):
+             return False
+@@ -697,6 +736,8 @@ async def abort(session_id: str) -> bool:
+     run = _runs.get(session_id)
+     if run and run.running:
+         try:
++            if IS_WINDOWS:
++                raise ProcessLookupError
+             os.killpg(os.getpgid(run.proc.pid), signal.SIGTERM)
+         except (ProcessLookupError, PermissionError):
+             try:
+diff --git a/server.py b/server.py
+index 691b7d2..a71a72e 100644
+--- a/server.py
++++ b/server.py
+@@ -18,6 +18,7 @@ import json
+ import logging
+ import re
+ import subprocess
++import sys
+ import time
+ import uuid
+ 
+@@ -436,6 +437,10 @@ async def font_file(fid: str):
+ # ------------------------------------------------------------------ 상태
+ def _aside_app_running() -> bool:
+     try:
++        if sys.platform == "win32":
++            out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq Aside.exe", "/NH"],
++                                 capture_output=True, text=True, timeout=5)
++            return "Aside.exe" in out.stdout
+         out = subprocess.run(["pgrep", "-f", "/Applications/Aside.app/Contents/MacOS/Aside"],
+                              capture_output=True, timeout=5)
+         return out.returncode == 0

@@ -4,7 +4,7 @@ description: "The candidate's resume building prompt system. Use for every job a
 ---
 
 <!-- The candidate's prompt system. Do not edit its wording without asking the candidate first. "I" and "my" mean the candidate in profile\config.md. All paths are relative to the JobHunt root.
-     Terms used below, all from "Resume structure" in profile\config.md: PRIMARY ROLE = the company marked primary; SUPPORT ROLE = the company marked support; locked bullet counts = the Bullets column plus the project bullets. Also apply "Resume rules specific to me" in config.md. -->
+     Terms used below, all from "Resume structure" in profile\config.md: PRIMARY ROLE = the company marked primary; SUPPORT ROLE = the company marked support; locked bullet counts = the Bullets column plus the project bullets; locked line lengths = the Line pattern column. Also apply "Resume rules specific to me" in config.md. -->
 
 # Resume Building Prompt System
 
@@ -90,6 +90,8 @@ Now fill my blank LaTeX template (profile\resume_template.tex) using the researc
 - The second most critical JD keyword should appear at least once in the PRIMARY ROLE or SUPPORT ROLE
 - You can change any numbers or percentages if you think it will suit better for that job role, as long as the figure is still realistic
 - You can put any point across all experiences that makes sense for the job, is technically sound, and is something I could justify in an interview
+- Exactly 1 Agile bullet on the whole resume: a 1-line bullet in the PRIMARY ROLE (its last 1-line slot), written at entry level, e.g. "Worked on assigned Jira tickets in two-week Agile sprints and joined daily standups, code reviews and retrospectives". Never claim product owner or lead work anywhere (planning sprints, estimating stories, creating or writing tickets or user stories, splitting epics, managing a backlog, writing requirements, specs or acceptance criteria, training users). No Agile bullet in the SUPPORT ROLE or other roles.
+- One backend language per company: each experience uses ONE main backend language/stack (Java, Python, C#/.NET, Node.js, Go...). Never mix two backend languages inside one company. JavaScript/TypeScript as that role's front end and SQL are fine. Skills "Languages" lists only languages used in the bullets.
 
 ### RULES FOR PROJECTS
 
@@ -111,6 +113,7 @@ LOCATION RULE (apply this before filling the resume):
 - File name: every resume PDF is named by "Resume PDF file name" in config.md (compile with -jobname set to that name without .pdf). Never use another name
 - Fill ONLY the \resumeItem{} placeholders in the blank template
 - Do not add or remove any bullets - bullet counts are locked ("Resume structure" in config.md)
+- Bullet line lengths are locked too: a placeholder marked "% 2-line bullet" (it holds \mbox{}\\\mbox{}) must become one bullet that fills exactly 2 full lines; an empty \resumeItem{} must fit on exactly 1 line. Replace the \mbox{}\\\mbox{} filler with the bullet text (no manual line breaks)
 - Do not change any date, company name, or education line
 - "You may change the job title at any experience to best match the JD, but strip any seniority prefix (Lead, Senior, Principal, Staff) that I cannot justify - always use the base role title"
 - Do not use any special LaTeX symbols - no \textasciitilde, no \rightarrow, no $...$ math mode, no -- or ---
@@ -154,6 +157,9 @@ Read every bullet and flag anything that:
 - Does any skill line wrap to a second line? If yes, trim it immediately
 - Are all special characters removed? No math symbols, no long dashes, no arrows
 - Are bullet counts correct - matching "Resume structure" in config.md?
+- Is there exactly 1 Agile bullet, 1 line, in the PRIMARY ROLE, written at entry level (no planning sprints, estimating stories, writing tickets/requirements/acceptance criteria)?
+- Does each company section use only ONE backend language (plus JS/TS front end and SQL)?
+- Does every bullet match its locked line length - 2-line bullets fill 2 full lines, 1-line bullets fit on 1 line?
 - Does the resume compile to one page?
 
 OUTPUT: Give me only the final corrected complete .tex file ready to compile. No explanation needed.
@@ -162,7 +168,7 @@ OUTPUT: Give me only the final corrected complete .tex file ready to compile. No
 
 - Change any company name, date, or education entry
 - Use em-dash, en-dash, arrows, or any LaTeX math symbols in visible text
-- Add or remove bullets from the locked counts
+- Add or remove bullets from the locked counts, or change a bullet's locked line length
 - Use words like spearheaded, leveraged, utilized, synergized, robust, seamless
 - Let any skill line wrap to a second line
 - Produce more than one page

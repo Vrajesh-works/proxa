@@ -69,6 +69,7 @@ Help the user create two scheduled tasks in their Claude app or harness, using t
 - Application: "Read <JobHunt root>\prompts\application_routine.md and follow it exactly."
 - Outreach: "Read <JobHunt root>\prompts\outreach_routine.md and follow it exactly."
 Suggest a supervised first run of the application routine so the user can watch one application end to end.
+If the user turned on "Resume review before applying" and wants to review from their phone, and their harness is Aside on Windows, walk them through docs\aside-relay-windows.md (optional).
 
 ## Step 12: Wrap up
 Run `git status` and confirm no private file shows up (only shared files may appear). List anything left as [ ] and which file it is in. Remind the user that new questions from runs appear under "Questions for the candidate" and should be added to answer_bank.md.

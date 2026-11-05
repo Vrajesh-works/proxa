@@ -26,6 +26,10 @@ Format: keep every setting as a `- Key: value` line (the dashboard parses them).
 - Application routine schedule: hourly, Monday to Friday, 8:00 AM to 7:00 PM (cron 0 8-19 * * 1-5)
 - Application cutoff: 8:00 PM (no new application after this)
 - Daily application goal: 50
+- Resume review before applying: No (Yes = resumes wait for your approval in a review chat that follows prompts\resume_review.md)
+- Max resumes waiting for review: 20
+- Review wait per resume: 10 minutes (the routine writes one resume, waits this long for the review, then moves on to the next job)
+- Ask about unknown application questions: No (Yes = the routine queues questions it cannot answer for you to answer in the review chat, instead of Liking the job)
 - Outreach routine schedule: hourly from 8:00 PM, last run 5:00 AM (cron 0 20-23,0-5 * * *)
 - Outreach send time: 8:00 AM the next weekday morning
 

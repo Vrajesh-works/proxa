@@ -1,0 +1,2 @@
+# Patches must keep LF line endings or git apply fails
+*.patch -text

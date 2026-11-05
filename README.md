@@ -3,6 +3,7 @@
 A Claude-driven job search system:
 
 - **Application routine** (`prompts/application_routine.md`): every hour on weekdays, finds matching jobs on Jobright.ai, writes a tailored one-page LaTeX resume per job, and fills and submits the application using only your approved answers.
+- **Resume review** (`prompts/resume_review.md`, optional): with "Resume review before applying: Yes" in config.md, the application routine writes one resume at a time and waits a few minutes for your review instead of applying. You approve, reject or request changes in a chat (from your phone via [aside-relay](docs/aside-relay-windows.md)), and approved jobs are applied right away or on the next run. You can also archive queued jobs from the dashboard. With "Ask about unknown application questions: Yes", form questions the routine cannot answer are queued in the same chat; your answers go into answer_bank.md and the job is applied on the next run.
 - **Outreach routine** (`prompts/outreach_routine.md`): every night, finds hiring managers or recruiters for jobs you applied to, writes a short tailored email, and schedules it in Gmail. It also syncs job emails (confirmations, interviews, rejections) to `inbox.csv`.
 - **JobHunt OS dashboard** (`os/`): a local page at http://127.0.0.1:8765 showing your pipeline, outreach and inbox. Standard library Python only.
 - **Skills** (`skills/`): resume-writer, cold-email-writer and linkedin-data.
