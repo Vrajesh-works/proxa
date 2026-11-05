@@ -43,10 +43,14 @@ CONTENT_TYPES = {
     ".txt": "text/plain; charset=utf-8",
     ".md": "text/plain; charset=utf-8",
     ".tex": "text/plain; charset=utf-8",
+    ".png": "image/png",
 }
-OVERRIDE_FIELDS = {"stage", "note", "followed_up"}
+# review.md Status values that mean the job is waiting for the candidate -> dashboard status.
+REVIEW_STATUS = {"PENDING": "REVIEW", "QUESTIONS": "QUESTIONS"}
+OVERRIDE_FIELDS = {"stage", "note", "followed_up", "archived"}
 
 overrides_lock = threading.Lock()
+review_lock = threading.Lock()
 
 
 def read_csv(path):
@@ -96,10 +100,17 @@ def day_of(value):
 
 
 def job_folder(resume_pdf):
-    """Relative applications/ folder of a job from its Resume PDF column."""
-    parts = resume_pdf.replace("\\", "/").strip().split("/")
-    if parts[0].lower() == "applications" and len(parts) >= 3:
-        return "/".join(parts[1:-1])
+    """Relative applications/ folder of a job from its Resume PDF column.
+
+    The routine logs either a relative path (applications\\<folder>\\<pdf>) or an
+    absolute one (C:\\...\\JobHunt\\applications\\<folder>\\<pdf>); accept both.
+    """
+    parts = [p for p in resume_pdf.replace("\\", "/").strip().split("/") if p]
+    lowered = [p.lower() for p in parts]
+    if "applications" in lowered:
+        i = len(lowered) - 1 - lowered[::-1].index("applications")
+        if len(parts) - i >= 3:
+            return "/".join(parts[i + 1:-1])
     return ""
 
 
@@ -108,6 +119,46 @@ def folder_files(folder):
     if not folder or not path.is_dir():
         return []
     return sorted(p.name for p in path.iterdir() if p.is_file() and p.suffix.lower() in CONTENT_TYPES)
+
+
+def read_review_queue():
+    """Jobs waiting for the candidate: applications/*/review.md with Status PENDING or QUESTIONS.
+
+    The application routine writes review.md (format in prompts/application_routine.md,
+    REVIEW QUEUE); these jobs are not in tracker.csv until they are applied or closed.
+    """
+    items = []
+    if not APPS_DIR.is_dir():
+        return items
+    for path in sorted(APPS_DIR.glob("*/review.md")):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        fields = {m[1].strip().lower(): m[2].strip() for m in re.finditer(r"^([A-Za-z][A-Za-z ]*):[ \t]*(.*)$", text, re.M)}
+        status = REVIEW_STATUS.get(fields.get("status", "").upper())
+        if not status:
+            continue
+        questions = []
+        if "Questions:" in text:
+            questions = [q.split(" | ")[0].strip() for q in re.findall(r"^- (.+)$", text.split("Questions:", 1)[1], re.M)]
+        if status == "QUESTIONS":
+            notes = f"{len(questions)} question{'s' if len(questions) != 1 else ''} to answer: " + "; ".join(questions) if questions else "Questions to answer"
+        else:
+            notes = "Resume waiting for your review"
+        items.append({
+            "folder": path.parent.name,
+            "status": status,
+            "company": fields.get("company", ""),
+            "title": fields.get("title", ""),
+            "url": fields.get("url", "") or f"review:{path.parent.name}",
+            "match": fields.get("match score", ""),
+            "fit": fields.get("fit summary", ""),
+            "edits": fields.get("edits made", ""),
+            "created": fields.get("created", ""),
+            "notes": notes,
+        })
+    return items
 
 
 def build_data():
@@ -120,6 +171,8 @@ def build_data():
     daily_goal = int(goal) if goal.isdigit() else 50
     today = datetime.now().strftime("%Y-%m-%d")
 
+    # DONE rows only mark a job as finished; they are not contacts.
+    outreach = [r for r in outreach if r.get("Status") != "DONE"]
     outreach_by_url, outreach_by_company = {}, {}
     for row in outreach:
         outreach_by_url.setdefault(row.get("Job URL", ""), []).append(row)
@@ -133,7 +186,7 @@ def build_data():
             inbox_by_company.setdefault(norm_company(row.get("Company", "")), []).append(row)
 
     jobs = []
-    for row in tracker:
+    for seq, row in enumerate(tracker):
         url = row.get("URL", "")
         company_key = norm_company(row.get("Company", ""))
         contacts = outreach_by_url.get(url) or [
@@ -160,6 +213,7 @@ def build_data():
 
         folder = job_folder(row.get("Resume PDF", ""))
         jobs.append({
+            "seq": seq,
             "date": day_of(row.get("Run time", "")),
             "run_time": row.get("Run time", ""),
             "company": row.get("Company", ""),
@@ -181,6 +235,32 @@ def build_data():
             "last_update": max([day_of(e.get("Email date", "")) for e in events] + [day_of(row.get("Run time", ""))]),
         })
 
+    # After the tracker rows, oldest first, so the newest review item gets the highest seq.
+    queue = sorted(read_review_queue(), key=lambda item: item["created"])
+    for seq, item in enumerate(queue, start=len(tracker)):
+        jobs.append({
+            "seq": seq,
+            "date": day_of(item["created"]),
+            "run_time": item["created"],
+            "company": item["company"],
+            "title": item["title"],
+            "url": item["url"],
+            "posted": "",
+            "match": item["match"],
+            "status": item["status"],
+            "fit": item["fit"],
+            "edits": item["edits"],
+            "notes": item["notes"],
+            "folder": item["folder"],
+            "files": folder_files(item["folder"]),
+            "stage": "",
+            "auto_stage": "",
+            "override": overrides.get(item["url"], {}),
+            "contacts": [],
+            "events": [],
+            "last_update": day_of(item["created"]),
+        })
+
     applied = [j for j in jobs if j["status"] == "APPLIED"]
     by_day = {}
     for j in applied:
@@ -198,6 +278,7 @@ def build_data():
             "applied_total": len(applied),
             "applied_today": by_day.get(today, 0),
             "manual": sum(1 for j in jobs if j["status"] == "LIKED-MANUAL"),
+            "review": sum(1 for j in jobs if j["status"] in REVIEW_STATUS.values()),
             "skipped": sum(1 for j in jobs if j["status"] in ("SKIPPED", "FAILED CHECK")),
             "emails_scheduled": len(emails),
             "companies_reached": len({norm_company(r.get("Company", "")) for r in emails}),
@@ -209,6 +290,31 @@ def build_data():
         "outreach": outreach,
         "inbox": sorted(inbox, key=lambda e: e.get("Email date", ""), reverse=True),
     }
+
+
+def reject_review(folder):
+    """Archive a queued job: set its review.md to REJECTED, as the review chat would.
+
+    The application routine's STEP 0 then clicks Not Interested in Jobright, logs it
+    SKIPPED and sets CLOSED. Returns an error string, or "" on success.
+    """
+    target = safe_app_path(folder)
+    if not folder or "/" in folder or "\\" in folder or not target or not (target / "review.md").is_file():
+        return "not found"
+    path = target / "review.md"
+    with review_lock:
+        text = path.read_text(encoding="utf-8")
+        m = re.search(r"^Status:[ \t]*(\S*)[ \t]*$", text, re.M)
+        if not m or m[1].upper() not in REVIEW_STATUS:
+            return "this job is no longer waiting for you"
+        stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
+        text = text[:m.start()] + "Status: REJECTED" + text[m.end():]
+        text = text.rstrip("\n") + f"\nRejected: {stamp} Archived in JobHunt OS\n"
+        fd, tmp = tempfile.mkstemp(dir=target, suffix=".tmp")
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    return ""
 
 
 def safe_app_path(rel):
@@ -279,6 +385,12 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     data.pop(url, None)
                 write_overrides(data)
+            self.send_json(200, {"ok": True})
+        elif path == "/api/archive-review":
+            error = reject_review(payload.get("folder", ""))
+            if error:
+                self.send_json(404 if error == "not found" else 409, {"error": error})
+                return
             self.send_json(200, {"ok": True})
         elif path == "/api/open-folder":
             target = safe_app_path(payload.get("folder", ""))
