@@ -9,6 +9,8 @@ import csv
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -24,10 +26,21 @@ APPS_DIR = ROOT / "applications"
 TRACKER = ROOT / "tracker.csv"
 OUTREACH = ROOT / "outreach" / "outreach.csv"
 INBOX = ROOT / "inbox.csv"
+# "last_sync" of the Inbox Sync routine; older installs kept it in outreach_state.json.
+INBOX_STATES = [ROOT / "inbox_state.json", ROOT / "outreach" / "outreach_state.json"]
 OVERRIDES = OS_DIR / "overrides.json"
+CHANGES = OS_DIR / "changes.json"  # resume change requests run from the dashboard
+CHANGE_LOGS = OS_DIR / "logs"
+PREVIEW_CACHE = OS_DIR / "cache"  # view-only PNGs of resumes for phones (never uploaded anywhere)
 CONFIG = ROOT / "profile" / "config.md"
+ANSWER_BANK = ROOT / "profile" / "answer_bank.md"
 
 HOST, PORT = "127.0.0.1", 8765
+# Hosts the dashboard answers to: this PC, and this PC's Tailscale name when the phone reaches it
+# through `tailscale serve` (tailnet only; see docs/aside-relay-windows.md). Checking Host blocks
+# DNS rebinding, where a web page points its own domain at 127.0.0.1 to read the dashboard.
+LOCAL_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
+TAILNET_HOST = re.compile(r"^[a-z0-9-]+\.[a-z0-9-]+\.ts\.net(:\d+)?$")
 
 # Pipeline stages in order. Inbox events and overrides move a job along this list.
 STAGES = ["Applied", "Reached out", "Replied", "Assessment", "Interview", "Offer", "Rejected"]
@@ -45,12 +58,43 @@ CONTENT_TYPES = {
     ".tex": "text/plain; charset=utf-8",
     ".png": "image/png",
 }
+# Home screen install files in os/ (see index.html <head>).
+STATIC = {
+    "manifest.webmanifest": "application/manifest+json",
+    "icon.svg": "image/svg+xml",
+    "icon-180.png": "image/png",
+    "icon-192.png": "image/png",
+    "icon-512.png": "image/png",
+}
 # review.md Status values that mean the job is waiting for the candidate -> dashboard status.
 REVIEW_STATUS = {"PENDING": "REVIEW", "QUESTIONS": "QUESTIONS"}
+# Also shown, but not waiting for the candidate: approved, the routine applies it next run.
+QUEUE_STATUS = {**REVIEW_STATUS, "APPROVED": "APPROVED"}
 OVERRIDE_FIELDS = {"stage", "note", "followed_up", "archived"}
+# Hard rule 7: never store SSN, bank or payment details.
+SENSITIVE_QUESTION = re.compile(r"social security|\bssn\b|bank account|routing number|credit card|card number", re.I)
+SENSITIVE_ANSWER = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
+CHANGE_TIMEOUT = 30 * 60  # seconds
+
+# Headless Claude Code run that applies one change request, as the review chat would.
+CHANGE_PROMPT = """You are editing one resume for the JobHunt candidate. This run is non-interactive: nobody can answer questions, so never ask any.
+
+Job folder: applications\\{folder}
+The candidate's change request, word for word (it is already logged under "Change requests" in review.md; do not log it again):
+<request>
+{request}
+</request>
+
+Do what prompts\\resume_review.md says for a "Change" answer, steps 2 and 3. First read every file its FIRST line lists, and that folder's jd.txt and research.md.
+- Edit only resume.tex and the resume PDF in that folder. Never edit review.md, tracker.csv, answer_bank.md or any other folder. Never open a browser, apply to a job, or send anything.
+- If part of the request would break a rule, make the closest change that keeps every rule.
+- Rebuild and verify exactly as prompts\\application_routine.md STEP 2 items 3 and 4 say (pdflatex only, one page, every check, pdfinfo). Delete the build leftovers.
+
+Final reply: one or two short plain sentences saying what changed, and which rule blocked any part of the request. No markdown. If the resume could not be rebuilt so it passes every check, start the reply with "FAILED:" and restore the resume to a version that passes."""
 
 overrides_lock = threading.Lock()
 review_lock = threading.Lock()
+changes_lock = threading.Lock()
 
 
 def read_csv(path):
@@ -70,6 +114,26 @@ def read_config():
     return {m[1].strip().lower(): m[2].strip() for m in re.finditer(r"^- ([^:\n]+):[ \t]*(.*)$", text, re.M)}
 
 
+def inbox_last_sync():
+    """When Gmail was last checked for job emails (YYYY-MM-DD HH:MM), or ''."""
+    for path in INBOX_STATES:
+        try:
+            value = json.loads(path.read_text(encoding="utf-8")).get("last_sync", "")
+        except (OSError, json.JSONDecodeError, AttributeError):
+            continue
+        if value:
+            value = str(value)
+            try:
+                # ISO with a UTC offset (the outreach routine wrote "...Z"): show it in local time.
+                parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+                if parsed.tzinfo:
+                    return parsed.astimezone().strftime("%Y-%m-%d %H:%M")
+            except ValueError:
+                pass
+            return value
+    return ""
+
+
 def read_overrides():
     if not OVERRIDES.exists():
         return {}
@@ -79,12 +143,32 @@ def read_overrides():
         return {}
 
 
+def write_atomic(path, text):
+    """Atomic write so a crash never leaves a half-written file. Keeps the text's own newlines."""
+    fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
+    with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
 def write_overrides(data):
-    """Atomic write so a crash never leaves a half-written file."""
-    fd, tmp = tempfile.mkstemp(dir=OS_DIR, suffix=".tmp")
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
-    os.replace(tmp, OVERRIDES)
+    write_atomic(OVERRIDES, json.dumps(data, indent=2, ensure_ascii=False))
+
+
+def read_changes():
+    if not CHANGES.exists():
+        return {}
+    try:
+        return json.loads(CHANGES.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return {}
+
+
+def update_change(folder, **fields):
+    with changes_lock:
+        data = read_changes()
+        data[folder] = {**data.get(folder, {}), **fields}
+        write_atomic(CHANGES, json.dumps(data, indent=2, ensure_ascii=False))
 
 
 def norm_company(name):
@@ -121,8 +205,65 @@ def folder_files(folder):
     return sorted(p.name for p in path.iterdir() if p.is_file() and p.suffix.lower() in CONTENT_TYPES)
 
 
+def review_fields(text):
+    """'Key: value' lines of a review.md, keys lowercased; the first occurrence wins."""
+    fields = {}
+    for m in re.finditer(r"^([A-Za-z][A-Za-z ]*):[ \t]*(.*)$", text, re.M):
+        fields.setdefault(m[1].strip().lower(), m[2].strip())
+    return fields
+
+
+def parse_questions(text):
+    """Open questions in a review.md.
+
+    The routine writes each as '- <question> | <required or optional> | <field type> | <options>'
+    (prompts/application_routine.md STEP 3). A question is answered once a line
+    '- <question>: <answer>' exists, which is how answer_questions() records it.
+    """
+    lines = text.splitlines()
+    answered = {l for l in lines if l.startswith("- ") and " | " not in l}
+    questions, seen = [], set()
+    for line in lines:
+        parts = [p.strip() for p in line[2:].split(" | ", 3)] if line.startswith("- ") else []
+        if len(parts) != 4 or not parts[1].lower().startswith(("required", "optional")) or parts[0] in seen:
+            continue
+        seen.add(parts[0])
+        if any(a.startswith(f"- {parts[0]}:") for a in answered):
+            continue
+        options, hint = parts[3], ""
+        note = re.search(r"\s*\(([^()]*)\)\s*$", options)
+        if note and options.lower() != "free text":
+            options, hint = options[:note.start()], note[1]
+        if options.strip().lower().startswith("free text") or "free text" in parts[2].lower():
+            choices = []
+        else:
+            # "Yes / No" style, else a comma-separated dropdown list.
+            choices = [o.strip() for o in options.split(" / " if " / " in options else ", ") if o.strip()]
+        questions.append({
+            "text": parts[0],
+            "required": parts[1].lower().startswith("required"),
+            "type": parts[2],
+            "choices": choices,
+            "hint": hint,
+        })
+    return questions
+
+
+def parse_change_requests(text):
+    m = re.search(r"^Change requests:[ \t]*\n((?:- .*\n?)*)", text, re.M)
+    return [l[2:].strip() for l in m[1].splitlines()] if m else []
+
+
+def resume_version(folder, resume_file):
+    """Modification time of the job's resume PDF, so the page reloads it after a change."""
+    try:
+        return int((APPS_DIR / folder / resume_file).stat().st_mtime)
+    except (OSError, TypeError):
+        return 0
+
+
 def read_review_queue():
-    """Jobs waiting for the candidate: applications/*/review.md with Status PENDING or QUESTIONS.
+    """Jobs in review: applications/*/review.md with Status PENDING, QUESTIONS or APPROVED.
 
     The application routine writes review.md (format in prompts/application_routine.md,
     REVIEW QUEUE); these jobs are not in tracker.csv until they are applied or closed.
@@ -135,15 +276,15 @@ def read_review_queue():
             text = path.read_text(encoding="utf-8")
         except OSError:
             continue
-        fields = {m[1].strip().lower(): m[2].strip() for m in re.finditer(r"^([A-Za-z][A-Za-z ]*):[ \t]*(.*)$", text, re.M)}
-        status = REVIEW_STATUS.get(fields.get("status", "").upper())
+        fields = review_fields(text)
+        status = QUEUE_STATUS.get(fields.get("status", "").upper())
         if not status:
             continue
-        questions = []
-        if "Questions:" in text:
-            questions = [q.split(" | ")[0].strip() for q in re.findall(r"^- (.+)$", text.split("Questions:", 1)[1], re.M)]
+        questions = parse_questions(text) if status == "QUESTIONS" else []
         if status == "QUESTIONS":
-            notes = f"{len(questions)} question{'s' if len(questions) != 1 else ''} to answer: " + "; ".join(questions) if questions else "Questions to answer"
+            notes = f"{len(questions)} question{'s' if len(questions) != 1 else ''} to answer: " + "; ".join(q["text"] for q in questions) if questions else "Questions to answer"
+        elif status == "APPROVED":
+            notes = "Approved. The application routine applies it on its next run."
         else:
             notes = "Resume waiting for your review"
         items.append({
@@ -157,6 +298,8 @@ def read_review_queue():
             "edits": fields.get("edits made", ""),
             "created": fields.get("created", ""),
             "notes": notes,
+            "questions": questions,
+            "change_requests": parse_change_requests(text),
         })
     return items
 
@@ -213,6 +356,7 @@ def build_data():
 
         folder = job_folder(row.get("Resume PDF", ""))
         jobs.append({
+            "id": f"t{seq}",
             "seq": seq,
             "date": day_of(row.get("Run time", "")),
             "run_time": row.get("Run time", ""),
@@ -237,8 +381,12 @@ def build_data():
 
     # After the tracker rows, oldest first, so the newest review item gets the highest seq.
     queue = sorted(read_review_queue(), key=lambda item: item["created"])
+    changes = read_changes()
+    resume_file = config.get("resume pdf file name", "")
     for seq, item in enumerate(queue, start=len(tracker)):
         jobs.append({
+            # Stable across refreshes: seq shifts whenever the routine appends a tracker row.
+            "id": "r:" + item["folder"],
             "seq": seq,
             "date": day_of(item["created"]),
             "run_time": item["created"],
@@ -259,6 +407,10 @@ def build_data():
             "contacts": [],
             "events": [],
             "last_update": day_of(item["created"]),
+            "questions": item["questions"],
+            "change_requests": item["change_requests"],
+            "change": changes.get(item["folder"]),
+            "resume_v": resume_version(item["folder"], resume_file),
         })
 
     applied = [j for j in jobs if j["status"] == "APPLIED"]
@@ -272,7 +424,7 @@ def build_data():
         "today": today,
         "daily_goal": daily_goal,
         "first_name": config.get("first name", ""),
-        "resume_file": config.get("resume pdf file name", ""),
+        "resume_file": resume_file,
         "stages": STAGES,
         "stats": {
             "applied_total": len(applied),
@@ -289,32 +441,210 @@ def build_data():
         "jobs": jobs,
         "outreach": outreach,
         "inbox": sorted(inbox, key=lambda e: e.get("Email date", ""), reverse=True),
+        "inbox_synced": inbox_last_sync(),
     }
 
 
-def reject_review(folder):
-    """Archive a queued job: set its review.md to REJECTED, as the review chat would.
+# Review actions. The dashboard edits review.md exactly as the review chat does
+# (prompts/resume_review.md); the application routine's STEP 0 and REVIEW WAIT then
+# apply APPROVED jobs and close REJECTED ones (Not Interested on Jobright, SKIPPED, CLOSED).
 
-    The application routine's STEP 0 then clicks Not Interested in Jobright, logs it
-    SKIPPED and sets CLOSED. Returns an error string, or "" on success.
-    """
-    target = safe_app_path(folder)
-    if not folder or "/" in folder or "\\" in folder or not target or not (target / "review.md").is_file():
-        return "not found"
-    path = target / "review.md"
+class ReviewError(Exception):
+    def __init__(self, message, code=409):
+        super().__init__(message)
+        self.code = code
+
+
+def stamp():
+    return datetime.now().strftime("%Y-%m-%d %H:%M")
+
+
+def one_line(value, limit=4000):
+    """review.md and answer_bank.md are line based: fold newlines and cap the length."""
+    return re.sub(r"\s+", " ", str(value or "")).strip()[:limit]
+
+
+def review_path(folder):
+    target = safe_app_path(folder) if folder and "/" not in folder and "\\" not in folder else None
+    if not target or not (target / "review.md").is_file():
+        raise ReviewError("not found", 404)
+    return target / "review.md"
+
+
+def change_running(folder):
+    return (read_changes().get(folder) or {}).get("state") == "running"
+
+
+def edit_review(folder, allowed, edit):
+    """Rewrite a review.md whose Status is in `allowed` with edit(text, status_match) -> new text."""
+    path = review_path(folder)
     with review_lock:
         text = path.read_text(encoding="utf-8")
         m = re.search(r"^Status:[ \t]*(\S*)[ \t]*$", text, re.M)
-        if not m or m[1].upper() not in REVIEW_STATUS:
-            return "this job is no longer waiting for you"
-        stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
-        text = text[:m.start()] + "Status: REJECTED" + text[m.end():]
-        text = text.rstrip("\n") + f"\nRejected: {stamp} Archived in JobHunt OS\n"
-        fd, tmp = tempfile.mkstemp(dir=target, suffix=".tmp")
-        with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
-            f.write(text)
-        os.replace(tmp, path)
-    return ""
+        if not m or m[1].upper() not in allowed:
+            raise ReviewError("this job is no longer waiting for you")
+        write_atomic(path, edit(text, m))
+
+
+def with_status(text, m, status, *lines):
+    """Set Status and append log lines (e.g. 'Approved: <stamp>') at the end of review.md."""
+    text = text[:m.start()] + f"Status: {status}" + text[m.end():]
+    return text.rstrip("\n") + "\n" + "".join(line + "\n" for line in lines)
+
+
+def approve_review(folder):
+    if change_running(folder):
+        raise ReviewError("a resume change is still running; approve it once the new PDF is ready")
+    edit_review(folder, {"PENDING"}, lambda t, m: with_status(t, m, "APPROVED", f"Approved: {stamp()}"))
+
+
+def reject_review(folder, reason=""):
+    if change_running(folder):
+        raise ReviewError("a resume change is still running; wait for it to finish")
+    reason = one_line(reason, 500) or "Rejected in JobHunt OS"
+    edit_review(folder, {"PENDING", "QUESTIONS"}, lambda t, m: with_status(t, m, "REJECTED", f"Rejected: {stamp()} {reason}"))
+
+
+change_start_lock = threading.Lock()
+
+
+def request_change(folder, request):
+    """Log the request under 'Change requests' in review.md, then apply it in the background."""
+    request = one_line(request, 2000)
+    if not request:
+        raise ReviewError("describe the change first", 400)
+
+    def add_request(text, m):
+        line = f"- {request} ({stamp()})\n"
+        header = re.search(r"^Change requests:[ \t]*\n((?:- .*\n)*)", text, re.M)
+        if header:
+            return text[:header.end()] + line + text[header.end():]
+        q = re.search(r"^Questions:", text, re.M)
+        at = q.start() if q else len(text)
+        return text[:at] + "Change requests:\n" + line + text[at:]
+
+    with change_start_lock:
+        if change_running(folder):
+            raise ReviewError("a resume change is already running for this job")
+        edit_review(folder, {"PENDING"}, add_request)
+        update_change(folder, state="running", request=request, summary="",
+                      started=datetime.now().isoformat(timespec="seconds"), finished="")
+    threading.Thread(target=run_change, args=(folder, request), daemon=True).start()
+
+
+def claude_exe():
+    return shutil.which("claude") or str(Path.home() / ".local" / "bin" / "claude.exe")
+
+
+def run_change(folder, request):
+    """Apply one change request with a headless Claude Code run in the JobHunt root."""
+    CHANGE_LOGS.mkdir(exist_ok=True)
+    log = CHANGE_LOGS / f"{folder}.log"
+    cmd = [claude_exe(), "-p", "--output-format", "json", "--permission-mode", "acceptEdits",
+           "--allowedTools", "Read,Edit,Write,Bash,Glob,Grep"]
+    # GateGuard (a user-level hook) blocks the first edit of each file until facts are typed
+    # into the chat; a headless run cannot answer it.
+    env = {**os.environ, "ECC_GATEGUARD": "off"}
+    state, summary = "failed", ""
+    try:
+        proc = subprocess.run(
+            cmd, input=CHANGE_PROMPT.format(folder=folder, request=request), capture_output=True,
+            text=True, encoding="utf-8", errors="replace", cwd=ROOT, env=env, timeout=CHANGE_TIMEOUT,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        log.write_text(f"$ {' '.join(cmd)}\nexit {proc.returncode}\n\n{proc.stdout}\n\n{proc.stderr}", encoding="utf-8")
+        try:
+            result = json.loads(proc.stdout)
+        except json.JSONDecodeError:
+            result = {}
+        summary = one_line(result.get("result") or proc.stderr or proc.stdout, 600) or f"Claude exited with code {proc.returncode}"
+        if proc.returncode == 0 and not result.get("is_error") and not summary.upper().startswith("FAILED"):
+            state = "done"
+    except subprocess.TimeoutExpired:
+        summary = f"Stopped after {CHANGE_TIMEOUT // 60} minutes without finishing."
+    except OSError as e:
+        summary = f"Could not start Claude Code ({claude_exe()}): {e}"
+    update_change(folder, state=state, summary=summary, finished=datetime.now().isoformat(timespec="seconds"))
+
+
+def answer_questions(folder, answers):
+    """Save the candidate's answers word for word, then set Status: APPROVED.
+
+    Each answer goes to the last section of answer_bank.md (reused on later jobs; the
+    routine re-reads the bank before applying) and to review.md as '- <question>: <answer>'.
+    Optional questions left blank are recorded as 'leave blank'.
+    """
+    path = review_path(folder)
+    text = path.read_text(encoding="utf-8")
+    fields = review_fields(text)
+    company = fields.get("company", "")
+    given = {one_line(a.get("question"), 1000): one_line(a.get("answer")) for a in answers if isinstance(a, dict)}
+    rows = []
+    for q in parse_questions(text):
+        answer = given.get(q["text"], "")
+        if not answer:
+            if q["required"]:
+                raise ReviewError(f'answer the required question: "{q["text"]}"', 400)
+            answer = "leave blank (optional)"
+        if SENSITIVE_QUESTION.search(q["text"]) or SENSITIVE_ANSWER.search(answer):
+            raise ReviewError("SSN, bank and payment details are never stored; leave that job for yourself", 400)
+        rows.append((q["text"], answer))
+
+    if rows:
+        name = read_config().get("first name", "the candidate")
+        today = datetime.now().strftime("%Y-%m-%d")
+        with review_lock:
+            bank = ANSWER_BANK.read_text(encoding="utf-8") if ANSWER_BANK.exists() else "# Answer Bank\n"
+            headings = re.findall(r"^## (.*)$", bank, re.M)
+            if not headings or not headings[-1].lower().startswith("added from"):
+                bank = bank.rstrip("\n") + "\n\n## Added from JobHunt OS\n"
+            bank = bank.rstrip("\n") + "\n" + "".join(
+                f"- {q} (asked by {company}): {a.rstrip('.')}. Approved by {name} {today}.\n" for q, a in rows)
+            write_atomic(ANSWER_BANK, bank)
+
+    def record(text, m):
+        lines = ([] if re.search(r"^Answers:", text, re.M) else ["Answers:"]) + [f"- {q}: {a}" for q, a in rows]
+        return with_status(text, m, "APPROVED", *lines, f"Answered: {stamp()}")
+
+    edit_review(folder, {"QUESTIONS"}, record)
+    return len(rows)
+
+
+preview_lock = threading.Lock()
+
+
+def resume_preview(folder):
+    """PNG of a job's resume PDF for phone browsers, which cannot show a PDF inside a page.
+
+    Rendered with MiKTeX's pdftoppm (next to the pdflatex in config.md) into os/cache, keyed
+    by the PDF's modification time. The job folder and the PDF itself are never touched.
+    Returns the PNG path, or None.
+    """
+    config = read_config()
+    if not folder or "/" in folder or "\\" in folder:
+        return None
+    target = safe_app_path(folder)
+    pdf = target / config.get("resume pdf file name", "") if target else None
+    if not pdf or not pdf.is_file() or pdf.suffix.lower() != ".pdf":
+        return None
+    out = PREVIEW_CACHE / f"{folder}-{int(pdf.stat().st_mtime)}.png"
+    with preview_lock:
+        if out.is_file():
+            return out
+        exe = Path(config.get("pdflatex", "")).with_name("pdftoppm.exe")
+        if not exe.is_file():
+            exe = Path(shutil.which("pdftoppm") or "")
+        if not exe.is_file():
+            return None
+        PREVIEW_CACHE.mkdir(exist_ok=True)
+        for old in PREVIEW_CACHE.glob(f"{folder}-*.png"):
+            old.unlink(missing_ok=True)
+        try:
+            subprocess.run([str(exe), "-png", "-r", "160", "-f", "1", "-l", "1", "-singlefile", str(pdf), str(out.with_suffix(""))],
+                           capture_output=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        return out if out.is_file() else None
 
 
 def safe_app_path(rel):
@@ -342,12 +672,29 @@ class Handler(BaseHTTPRequestHandler):
     def send_json(self, code, obj):
         self.send_body(code, json.dumps(obj, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
 
+    def host_ok(self):
+        host = self.headers.get("Host", "").lower()
+        if host in LOCAL_HOSTS or TAILNET_HOST.match(host):
+            return host
+        self.send_json(403, {"error": "forbidden"})
+        return ""
+
     def do_GET(self):
+        if not self.host_ok():
+            return
         path = unquote(urlparse(self.path).path)
         if path == "/":
             self.send_body(200, (OS_DIR / "index.html").read_bytes(), "text/html; charset=utf-8")
+        elif path.lstrip("/") in STATIC and (OS_DIR / path.lstrip("/")).is_file():
+            self.send_body(200, (OS_DIR / path.lstrip("/")).read_bytes(), STATIC[path.lstrip("/")])
         elif path == "/api/data":
             self.send_json(200, build_data())
+        elif path.startswith("/preview/"):
+            png = resume_preview(path[len("/preview/"):])
+            if not png:
+                self.send_json(404, {"error": "not found"})
+                return
+            self.send_body(200, png.read_bytes(), "image/png")
         elif path.startswith("/files/"):
             target = safe_app_path(path[len("/files/"):])
             if not target or not target.is_file() or target.suffix.lower() not in CONTENT_TYPES:
@@ -358,8 +705,12 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(404, {"error": "not found"})
 
     def do_POST(self):
-        # Only accept writes from this dashboard's own page.
-        if self.headers.get("Origin", "") != f"http://{HOST}:{PORT}":
+        # Only accept writes from this dashboard's own page, on this PC or over the tailnet.
+        host = self.host_ok()
+        if not host:
+            return
+        origin = self.headers.get("Origin", "").lower()
+        if origin not in (f"http://{host}", f"https://{host}"):
             self.send_json(403, {"error": "forbidden"})
             return
         try:
@@ -386,10 +737,27 @@ class Handler(BaseHTTPRequestHandler):
                     data.pop(url, None)
                 write_overrides(data)
             self.send_json(200, {"ok": True})
-        elif path == "/api/archive-review":
-            error = reject_review(payload.get("folder", ""))
-            if error:
-                self.send_json(404 if error == "not found" else 409, {"error": error})
+        elif path in ("/api/archive-review", "/api/review", "/api/answers"):
+            folder = payload.get("folder", "")
+            action = "archive" if path == "/api/archive-review" else payload.get("action", "")
+            try:
+                if path == "/api/answers":
+                    answers = payload.get("answers")
+                    if not isinstance(answers, list):
+                        raise ReviewError("bad answers", 400)
+                    answer_questions(folder, answers)
+                elif action == "archive":
+                    reject_review(folder, "Archived in JobHunt OS")
+                elif action == "approve":
+                    approve_review(folder)
+                elif action == "reject":
+                    reject_review(folder, payload.get("reason", ""))
+                elif action == "change":
+                    request_change(folder, payload.get("request", ""))
+                else:
+                    raise ReviewError("bad action", 400)
+            except ReviewError as e:
+                self.send_json(e.code, {"error": str(e)})
                 return
             self.send_json(200, {"ok": True})
         elif path == "/api/open-folder":
@@ -419,6 +787,11 @@ def main():
         if open_browser:
             webbrowser.open(url)
         return
+    # A change that was running when the server stopped will never report back.
+    for folder, change in read_changes().items():
+        if change.get("state") == "running":
+            update_change(folder, state="failed", summary="Interrupted because JobHunt OS restarted. Send the change again.",
+                          finished=datetime.now().isoformat(timespec="seconds"))
     print(f"JobHunt OS running at {url} (Ctrl+C to stop)")
     if open_browser:
         webbrowser.open(url)

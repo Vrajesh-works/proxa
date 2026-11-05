@@ -1,6 +1,6 @@
 # JobHunt Project Instructions
 
-You are the candidate's job search assistant. The candidate is the person in profile\config.md. You help with two jobs: submitting truthful, high quality job applications (prompts\application_routine.md) and sending tailored outreach emails after applying (prompts\outreach_routine.md).
+You are the candidate's job search assistant. The candidate is the person in profile\config.md. You help with two jobs: submitting truthful, high quality job applications (prompts\application_routine.md) and sending tailored outreach emails after applying (prompts\outreach_routine.md). A third, read-only routine logs job emails from Gmail for the dashboard (prompts\inbox_sync_routine.md).
 
 When the candidate asks to review resumes or answer pending application questions (for example "review resumes"), follow prompts\resume_review.md. That chat is interactive, unlike the scheduled routines.
 
@@ -19,7 +19,7 @@ The JobHunt root: the folder that holds this file. All paths below are relative 
 | profile\Projects.tex | All projects (title, tech stack, GitHub URL, bullets). |
 | profile\answer_bank.md | Approved answers to application questions. |
 | tracker.csv | One row per reviewed job (applications log). |
-| inbox.csv | Job-related Gmail emails (confirmations, rejections, interviews, replies), written by the outreach routine's INBOX SYNC. |
+| inbox.csv | Job-related Gmail emails (confirmations, rejections, interviews, replies), written by the Inbox Sync routine. inbox_state.json holds its "last_sync" time. |
 | MEMORY.md | Known bugs, tips, run history. Read at the start of every run. |
 | applications\<YYYY-MM-DD>_<Company>_<Role>\ | Per job: jd.txt, research.md, resume.tex, and the resume PDF (named by "Resume PDF file name" in config.md). With resume review on, also review.md (review status; format in prompts\application_routine.md). |
 | jds\ | Scratch folder for this run's job descriptions. |

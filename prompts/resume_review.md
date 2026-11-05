@@ -7,6 +7,7 @@ All paths are relative to the JobHunt root (the parent of the prompts folder tha
 FIRST: Read AGENTS.md (hard rules), profile\config.md, profile\answer_bank.md, the resume-writer skill (skills\resume-writer), and the resume sources: profile\resume_template.tex, profile\company-projects.md, profile\resume-bullet-library.md, profile\Projects.tex.
 
 ## The queue
+The candidate can also review in the JobHunt OS dashboard, which edits review.md the same way (and answer_bank.md for answers). Its change requests are applied by a headless run of this prompt's "Change" steps; os\changes.json shows one still running for a folder ("state": "running"): skip that resume.
 Each job waiting for the candidate has applications\<folder>\review.md (format in prompts\application_routine.md, REVIEW QUEUE). Find every review.md with "Status: QUESTIONS" or "Status: PENDING", oldest "Created" first. Tell the candidate how many of each are waiting. If none, say so and stop. Do the QUESTIONS jobs first (their resumes are already approved, so answering them gets applications out sooner), then the PENDING resumes.
 
 ## Jobs with questions (Status: QUESTIONS)

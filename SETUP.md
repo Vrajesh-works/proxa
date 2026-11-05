@@ -55,7 +55,7 @@ Create these with header rows only (exact headers, UTF-8, no BOM):
 - outreach\outreach.csv: `Run time,Company,Role,Job URL,Contact name,Contact title,Contact email,Scheduled send time,Status,Notes`
 - MEMORY.md: copy of MEMORY.example.md
 - Empty folders: applications\, jds\
-Do not create outreach\outreach_state.json or os\overrides.json; the routine and the dashboard create them.
+Do not create outreach\outreach_state.json, inbox_state.json or os\overrides.json; the routines and the dashboard create them.
 
 ## Step 9: LinkedIn export (for outreach)
 Tell the user how to get it: LinkedIn > Settings > Data privacy > Get a copy of your data > pick Connections, Messages and Invitations > request. When it arrives, put Connections.csv, messages.csv and Invitations.csv in outreach\. Outreach works without it but finds fewer contacts.
@@ -65,9 +65,10 @@ Build a test resume to prove the toolchain works: fill profile\resume_template.t
 Then start the dashboard (`JobHunt OS.bat` on Windows, or `python os\server.py`) and confirm http://127.0.0.1:8765 greets the user by first name.
 
 ## Step 11: Schedule the routines
-Help the user create two scheduled tasks in their Claude app or harness, using the schedules from config.md:
+Help the user create three scheduled tasks in their Claude app or harness, using the schedules from config.md:
 - Application: "Read <JobHunt root>\prompts\application_routine.md and follow it exactly."
 - Outreach: "Read <JobHunt root>\prompts\outreach_routine.md and follow it exactly."
+- Inbox sync: "Read <JobHunt root>\prompts\inbox_sync_routine.md and follow it exactly." (read-only Gmail check that feeds the dashboard's Inbox; it keeps working while outreach is paused)
 Suggest a supervised first run of the application routine so the user can watch one application end to end.
 If the user turned on "Resume review before applying" and wants to review from their phone, and their harness is Aside on Windows, walk them through docs\aside-relay-windows.md (optional).
 

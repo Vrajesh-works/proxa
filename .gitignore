@@ -17,6 +17,9 @@
 
 !/os/
 /os/overrides.json
+/os/changes.json
+/os/logs/
+/os/cache/
 /os/__pycache__/
 
 # profile/: only templates and the generic bullet library

@@ -58,3 +58,10 @@ pythonw runs it without a console window; its output goes to relay.log.
 
 ## Use it
 On your phone, open the relay, start a chat in your JobHunt project and say "review resumes". Claude follows prompts/resume_review.md: it shows each resume PDF, and you approve, ask for changes, or reject. The application routine applies approved jobs while it is still waiting, or on its next run. To drop a job without reviewing it, use Archive in the JobHunt OS dashboard.
+
+## JobHunt OS dashboard on your phone
+The same tailnet can serve the dashboard on a second port (the relay keeps 443):
+```powershell
+tailscale serve --bg --https=8443 http://127.0.0.1:8765
+```
+Open `https://<pc-name>.<tailnet>.ts.net:8443` on your phone and add it to the home screen. Applications > Needs you then works like on the PC: approve, reject or request changes (phones get an image of the resume; tap it for the PDF), and answer queued questions. It is tailnet only, like the relay; the dashboard has no login of its own, so never use Funnel for it. To stop serving it: `tailscale serve --https=8443 off`.

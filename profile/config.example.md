@@ -32,6 +32,7 @@ Format: keep every setting as a `- Key: value` line (the dashboard parses them).
 - Ask about unknown application questions: No (Yes = the routine queues questions it cannot answer for you to answer in the review chat, instead of Liking the job)
 - Outreach routine schedule: hourly from 8:00 PM, last run 5:00 AM (cron 0 20-23,0-5 * * *)
 - Outreach send time: 8:00 AM the next weekday morning
+- Inbox sync schedule: every 3 hours from 8:00 AM, last run 11:00 PM, every day (cron 0 8-23/3 * * *); read only, runs even while the outreach routine is paused
 
 ## Job filters
 - Skip: senior, 4+ years, security clearance, citizen-only, non-software roles

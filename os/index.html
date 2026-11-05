@@ -2,8 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>JobHunt OS</title>
+<!-- Home screen install: opens full screen, without the browser bars. -->
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JobHunt">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" id="themeColor" content="#ffffff">
 <script>
   try { if (localStorage.getItem("jh-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
 </script>
@@ -60,18 +69,11 @@
   .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
   h1 { font-size: 22px; line-height: 1.3; margin: 0; letter-spacing: -.01em; }
   .lead { color: var(--text-2); margin: 4px 0 0; }
+  .lead .stale { color: var(--manual); font-weight: 600; }
 
-  @media (max-width: 860px) {
-    .app { grid-template-columns: minmax(0, 1fr); }
-    .stat .value { font-size: 26px; }
-    .side { position: sticky; z-index: 5; height: auto; flex-direction: row; align-items: center; padding: 10px 12px; overflow-x: auto;
-      border-right: 0; border-bottom: 1px solid var(--border); scrollbar-width: none; }
-    .brand { padding: 0 10px 0 0; }
-    .brand span, .side-foot, .nav .badge { display: none; }
-    .nav { width: auto; white-space: nowrap; }
-    main { padding: 20px 16px 40px; }
-    .search { width: 100%; }
-  }
+  .tabs { display: flex; flex-direction: column; gap: 4px; }
+  .nav .ic { display: contents; }
+  .tab-badge { display: none; }
 
   /* Cards */
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
@@ -222,6 +224,141 @@
   summary svg { transition: transform .15s; width: 16px; height: 16px; }
   details[open] summary svg { transform: rotate(90deg); }
   details .inner { padding: 0 24px 18px; color: var(--text-2); white-space: pre-wrap; }
+  details .inner.jd { max-height: 420px; overflow-y: auto; font-size: 13px; }
+
+  /* Review panel (resume review and application questions) */
+  .btn:disabled { opacity: .5; cursor: not-allowed; filter: none; }
+  .btn.danger { color: var(--rejected); }
+  .btn.danger.solid { background: var(--rejected); border-color: var(--rejected); color: var(--surface); }
+  .sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .sec-head h3 { margin: 0; }
+  .d-sec .sec-lead { margin: -4px 0 14px; font-size: 13px; color: var(--text-2); white-space: normal; }
+  .pdf-img { display: block; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #fff; }
+  .pdf-img img { display: block; width: 100%; height: auto; aspect-ratio: 8.5 / 11; }
+  .pdf { display: block; width: 100%; aspect-ratio: 8.5 / 11.6; border: 1px solid var(--border); border-radius: 10px; background: var(--subtle); }
+  /* Decision bar stays in view while the resume scrolls under it. */
+  .review-bar { position: sticky; bottom: 0; z-index: 1; margin: 14px -24px -18px; padding: 14px 24px 16px;
+    background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -6px 16px rgba(16, 24, 40, .06); }
+  .review-bar .msg:empty { display: none; }
+  .review-bar .msg { display: block; margin-top: 8px; }
+  .review-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .review-actions .btn { flex: 1 1 0; justify-content: center; min-width: 120px; }
+  @media (max-width: 480px) { .review-actions .btn.primary { flex-basis: 100%; } }
+  .compose { margin-top: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--subtle); }
+  .compose textarea, .compose input, .q textarea, .q input { width: 100%; border: 1px solid var(--border-strong); border-radius: 9px;
+    background: var(--surface); padding: 8px 10px; }
+  .compose textarea { min-height: 88px; resize: vertical; }
+  .compose label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .compose .save-row { margin-top: 10px; flex-wrap: wrap; }
+  .compose .t3 { font-size: 12px; }
+  .note { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 13px;
+    color: var(--c); background: color-mix(in srgb, var(--c) 10%, transparent); border: 1px solid color-mix(in srgb, var(--c) 22%, transparent); }
+  .note b { color: var(--text); font-weight: 600; }
+  .note .t2 { margin-top: 2px; overflow-wrap: anywhere; }
+  .note svg { margin-top: 1px; }
+  .note.ok { --c: var(--offer); } .note.err { --c: var(--rejected); } .note.busy { --c: var(--accent); }
+  .spin { width: 16px; height: 16px; flex: none; margin-top: 1px; border-radius: 50%; border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
+    border-top-color: currentColor; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } }
+  .d-sec details.flat { border: 0; margin-top: 14px; }
+  .d-sec details.flat summary { padding: 0; }
+  .d-sec details.flat .inner.history { margin: 10px 0 0; padding: 0 0 0 20px; white-space: normal; font-size: 13px; color: var(--text-2); }
+  .history li + li { margin-top: 4px; }
+  .q { padding: 14px 0; border-top: 1px solid var(--border); }
+  .q:first-of-type { border-top: 0; padding-top: 0; }
+  .q-text { display: block; font-weight: 600; margin-bottom: 4px; }
+  .q-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--text-3); margin-bottom: 10px; }
+  .tag { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: var(--subtle); color: var(--text-2); }
+  .tag.req { background: color-mix(in srgb, var(--manual) 14%, transparent); color: var(--manual); }
+  .q textarea { min-height: 96px; resize: vertical; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .chip { padding: 5px 12px; border-radius: 99px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-2);
+    font-size: 13px; font-weight: 500; }
+  .chip:hover { border-color: var(--text-3); color: var(--text); }
+  .chip.on { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 12px); z-index: 30; max-width: min(520px, calc(100vw - 32px));
+    padding: 11px 16px; border-radius: 10px; background: var(--text); color: var(--surface); font-size: 13px; font-weight: 500;
+    box-shadow: 0 8px 24px rgba(16, 24, 40, .18); opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  /* Phones: app layout. Top bar (logo, theme switch), bottom tab bar, cards instead of tables. */
+  @media (max-width: 860px) {
+    html { -webkit-tap-highlight-color: transparent; }
+    .app { grid-template-columns: minmax(0, 1fr); }
+    .stat .value { font-size: 26px; }
+    .side { position: sticky; top: 0; z-index: 15; height: auto; flex-direction: row; align-items: center; justify-content: space-between;
+      padding: calc(8px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
+      border-right: 0; border-bottom: 1px solid var(--border); background: transparent; }
+    /* The blur sits on ::before: backdrop-filter on .side itself would pin the fixed tab bar to it. */
+    .side::before { content: ""; position: absolute; inset: 0; z-index: -1;
+      background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px); }
+    .brand { padding: 0; font-size: 17px; }
+    .side-foot, .nav .badge { display: none; }
+    .theme-btn { margin: 0; width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 50%; color: var(--text-2); }
+    .theme-btn .lbl { display: none; }
+    .theme-btn svg { width: 20px; height: 20px; }
+
+    .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+      padding: 6px max(6px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+      border-top: 1px solid var(--border);
+      background: color-mix(in srgb, var(--surface) 92%, transparent); -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px); }
+    .tabs .nav { flex-direction: column; gap: 3px; padding: 4px 0 2px; border-radius: 0; background: none; font-size: 11px; font-weight: 600;
+      letter-spacing: .01em; color: var(--text-3); text-align: center; -webkit-user-select: none; user-select: none; }
+    .tabs .nav:hover { background: none; }
+    .tabs .nav .ic { display: grid; place-items: center; position: relative; width: 56px; height: 30px; border-radius: 99px; transition: background .15s; }
+    .tabs .nav svg { width: 22px; height: 22px; }
+    .tabs .nav.on { color: var(--accent); background: none; }
+    .tabs .nav.on .ic { background: var(--accent-bg); }
+    .tab-badge:not(:empty) { display: block; position: absolute; top: -2px; left: 32px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px;
+      background: var(--rejected); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
+      box-shadow: 0 0 0 2px var(--surface); font-variant-numeric: tabular-nums; }
+
+    main { padding: 20px max(16px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+    h1 { font-size: 24px; }
+    .search { width: 100%; }
+    /* 16px stops iOS from zooming in when a field is tapped. */
+    input, select, textarea { font-size: 16px !important; }
+    .pills { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 14px; padding: 0 16px 2px; scrollbar-width: none; }
+    .pills::-webkit-scrollbar { display: none; }
+    .pill { flex: none; padding: 8px 14px; }
+    .chev { display: none; }
+    .todo { padding: 14px 0; }
+    .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+    .drawer { padding-top: env(safe-area-inset-top); }
+    .review-bar { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+
+    /* Tables become stacked cards. */
+    .card.scroll { overflow: hidden; }
+    .table thead { display: none; }
+    .table, .table tbody { display: block; }
+    .table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; padding: 14px 16px;
+      border-bottom: 1px solid var(--border); }
+    .table tr:last-child { border-bottom: 0; }
+    .table td { display: block; padding: 0; border: 0; min-width: 0; }
+    .table tr.row:hover td { background: none; }
+    .table tr.row:active { background: var(--hover); }
+    .table tr:has(.empty) { display: block; padding: 0; }
+    .who { min-width: 0; align-items: flex-start; }
+    .who > div:last-child { min-width: 0; }
+    .t1, .t2 { overflow-wrap: anywhere; }
+    .table td.right { text-align: right; }
+    /* Applications: company + stage, then date + actions (last activity is in the job panel). */
+    #rows td:nth-child(3) { grid-column: 1; padding-left: 46px; font-size: 12px; color: var(--text-3); }
+    #rows td:nth-child(4) { display: none; }
+    #rows td:nth-child(5) { grid-column: 2; }
+    /* Outreach: contact + status, then company + send time. */
+    #orows td:nth-child(1) { grid-column: 1; grid-row: 1; }
+    #orows td:nth-child(4) { grid-column: 2; grid-row: 1; }
+    #orows td:nth-child(2) { grid-column: 1; padding-left: 46px; }
+    #orows td:nth-child(2) .t1 { font-size: 13px; }
+    #orows td:nth-child(3) { grid-column: 2; font-size: 12px; text-align: right; }
+    /* Inbox: company + type, subject, then received + Gmail. */
+    #irows td:nth-child(1) { grid-column: 1; grid-row: 1; }
+    #irows td:nth-child(3) { grid-column: 2; grid-row: 1; }
+    #irows td:nth-child(2) { grid-column: 1 / -1; min-width: 0 !important; padding-left: 46px; }
+    #irows td:nth-child(4) { padding-left: 46px; font-size: 12px; color: var(--text-3); }
+  }
+
   .hidden { display: none !important; }
 </style>
 </head>
@@ -229,10 +366,13 @@
 <div class="app">
   <aside class="side">
     <div class="brand"><div class="logo">JH</div><span>JobHunt OS</span></div>
-    <button class="nav on" data-page="overview"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Overview</button>
-    <button class="nav" data-page="applications"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Applications<span class="badge" id="nApps"></span></button>
-    <button class="nav" data-page="outreach"><svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>Outreach<span class="badge" id="nOut"></span></button>
-    <button class="nav" data-page="inbox"><svg viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg>Inbox<span class="badge" id="nIn"></span></button>
+    <!-- Sidebar on wide screens, bottom tab bar on phones. -->
+    <nav class="tabs" aria-label="Pages">
+      <button class="nav on" data-page="overview"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span><span class="lbl">Overview</span></button>
+      <button class="nav" data-page="applications"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span class="tab-badge" id="nNeed"></span></span><span class="lbl">Applications</span><span class="badge" id="nApps"></span></button>
+      <button class="nav" data-page="outreach"><span class="ic"><svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></span><span class="lbl">Outreach</span><span class="badge" id="nOut"></span></button>
+      <button class="nav" data-page="inbox"><span class="ic"><svg viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg></span><span class="lbl">Inbox</span><span class="badge" id="nIn"></span></button>
+    </nav>
     <button class="nav theme-btn" id="themeBtn" aria-label="Switch theme"></button>
     <div class="side-foot"><span class="dot" id="liveDot"></span><span id="updated">Connecting...</span></div>
   </aside>
@@ -263,7 +403,7 @@
     <!-- Applications -->
     <section id="applications" class="hidden">
       <div class="page-head">
-        <div><h1>Applications</h1><p class="lead">Every job the routine reviewed. Click a row for files, emails and updates.</p></div>
+        <div><h1>Applications</h1><p class="lead">Every job the routine reviewed. Open one for files, emails and updates.</p></div>
         <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <input id="q" type="search" placeholder="Search company or role" aria-label="Search applications"></label>
       </div>
@@ -285,7 +425,7 @@
 
     <!-- Inbox -->
     <section id="inbox" class="hidden">
-      <div class="page-head"><div><h1>Inbox</h1><p class="lead">Job emails found in Gmail by the nightly sync.</p></div></div>
+      <div class="page-head"><div><h1>Inbox</h1><p class="lead" id="inboxLead">Job emails found in Gmail by the inbox sync routine.</p></div></div>
       <div class="card scroll"><table class="table">
         <thead><tr><th>Company</th><th>Email</th><th>Type</th><th>Received</th><th></th></tr></thead>
         <tbody id="irows"></tbody>
@@ -296,6 +436,7 @@
 
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="Job details"></aside>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const STAGE = {
@@ -310,6 +451,7 @@ const TYPE = {
 const STATUS = {
   "LIKED-MANUAL": ["Finish yourself", "var(--manual)"], "REVIEW": ["Review resume", "var(--manual)"], "QUESTIONS": ["Answer questions", "var(--manual)"],
   "SKIPPED": ["Skipped", "var(--applied)"], "FAILED CHECK": ["Failed check", "var(--rejected)"],
+  "APPROVED": ["Approved", "var(--offer)"],
 };
 const NEEDS_YOU = new Set(["LIKED-MANUAL", "REVIEW", "QUESTIONS"]);
 const needsYou = j => NEEDS_YOU.has(j.status) && !j.override.archived;
@@ -330,10 +472,11 @@ const ICON = {
   unarchive: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="m9.5 15 2.5-2.5 2.5 2.5M12 12.5V18"/></svg>',
 };
 const archiveBtn = j => NEEDS_YOU.has(j.status)
-  ? `<button class="icon-btn" data-archive="${j.seq}" title="${j.override.archived ? "Unarchive" : "Archive"}" aria-label="${j.override.archived ? "Unarchive" : "Archive"} ${esc(j.company)}">${ICON[j.override.archived ? "unarchive" : "archive"]}</button>` : "";
+  ? `<button class="icon-btn" data-archive="${esc(j.id)}" title="${j.override.archived ? "Unarchive" : "Archive"}" aria-label="${j.override.archived ? "Unarchive" : "Archive"} ${esc(j.company)}">${ICON[j.override.archived ? "unarchive" : "archive"]}</button>` : "";
 
-// Jobs are keyed by seq (their row); the same URL can appear in more than one row.
-let DATA = null, openSeq = null, page = "overview", stageFilter = "all";
+// Jobs are keyed by id: "t<row>" for tracker rows (the same URL can appear in more than one
+// row) and "r:<folder>" for jobs in review (their seq shifts when the routine logs a row).
+let DATA = null, openId = null, openSig = "", drawerDirty = false, page = "overview", stageFilter = "all", pollTimer = null;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const safeHref = u => /^https?:\/\//i.test(u || "") ? esc(u) : "";
@@ -360,7 +503,12 @@ function ago(s) {
   return days <= 0 ? "Today" : days === 1 ? "Yesterday" : days < 7 ? `${days} days ago` : fmtWhen(s, false);
 }
 
+const changeRunning = j => !!(j && j.change && j.change.state === "running");
+const findJob = id => DATA.jobs.find(x => x.id === id);
+
+// Refresh every minute; every 5 seconds while a resume change runs, so its new PDF shows up quickly.
 async function load() {
+  clearTimeout(pollTimer);
   try {
     const res = await fetch("/api/data", { cache: "no-store" });
     DATA = await res.json();
@@ -371,6 +519,7 @@ async function load() {
     $("liveDot").classList.add("off");
     $("updated").textContent = "Offline. Run JobHunt OS.bat";
   }
+  pollTimer = setTimeout(load, DATA && DATA.jobs.some(changeRunning) ? 5000 : 60000);
 }
 
 function render() {
@@ -378,8 +527,24 @@ function render() {
   $("nApps").textContent = applied.length || "";
   $("nOut").textContent = DATA.outreach.length || "";
   $("nIn").textContent = DATA.inbox.length || "";
+  const waiting = DATA.jobs.filter(needsYou).length;
+  $("nNeed").textContent = waiting > 99 ? "99+" : waiting || "";
   renderOverview(); renderApps(); renderOutreach(); renderInbox();
-  if (openSeq != null && !$("drawer").contains(document.activeElement)) openJob(openSeq);
+  // Redraw the open drawer only when its job changed, and never over something being typed
+  // (a redraw would also reload the embedded PDF and lose its scroll position).
+  if (openId != null && !drawerDirty) {
+    const j = findJob(openId);
+    if (!j) closeJob(true);
+    else if (JSON.stringify(j) !== openSig) openJob(openId);
+  }
+}
+
+function toast(text) {
+  const t = $("toast");
+  t.textContent = text;
+  t.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove("show"), 4500);
 }
 
 /* Overview */
@@ -425,7 +590,7 @@ function renderOverview() {
   const items = attentionItems();
   $("todoCount").textContent = items.length > 8 ? `View all ${items.length}` : "";
   $("todo").innerHTML = items.length ? items.slice(0, 8).map(i => `
-    <div class="todo-row"><button class="todo" data-job="${i.j.seq}">
+    <div class="todo-row"><button class="todo" data-job="${esc(i.j.id)}">
       <div class="todo-icon" style="color:${i.color};background:color-mix(in srgb, ${i.color} 12%, transparent)">${ICON[i.icon]}</div>
       <div class="todo-text"><div class="todo-title">${esc(i.title)}</div><div class="todo-sub">${esc(i.sub)}</div></div>
       <div class="todo-when">${ago(i.when)}</div><span class="chev">${ICON.chev}</span>
@@ -456,8 +621,11 @@ const FILTERS = {
   today: ["Applied today", j => j.status === "APPLIED" && j.date === DATA.today],
   reached: ["Reached out", j => j.status === "APPLIED" && j.contacts.some(c => c.Status === "SCHEDULED")],
   all: ["All applied", j => j.status === "APPLIED"],
+  approved: ["Approved", j => j.status === "APPROVED"],
   archived: ["Archived", isArchived],
 };
+// These pills only show once they have something in them (or are selected).
+const OPTIONAL_FILTERS = new Set(["approved", "archived"]);
 const EMPTY = {
   manual: ["Nothing needs you", "Resumes to review, questions to answer and jobs to finish yourself show up here."],
   archived: ["Nothing archived", "Jobs you archive from Needs you show up here."],
@@ -470,14 +638,13 @@ const byRecent = (a, b) => (b.date || "").localeCompare(a.date || "") || b.seq -
 
 function renderApps() {
   const isStage = DATA.stages.includes(stageFilter);
-  // The Archived pill only shows once something is archived.
   const filters = Object.entries(FILTERS).map(([k, [label, test]]) => [k, label, test])
-    .filter(([k, , test]) => k !== "archived" || stageFilter === k || DATA.jobs.some(test));
+    .filter(([k, , test]) => !OPTIONAL_FILTERS.has(k) || stageFilter === k || DATA.jobs.some(test));
   if (isStage) filters.push([stageFilter, stageFilter, j => j.status === "APPLIED" && j.stage === stageFilter]);
   else if (!FILTERS[stageFilter]) stageFilter = "all";
   $("pills").innerHTML = filters.map(([k, label, test]) =>
     `<button class="pill ${stageFilter === k ? "on" : ""}" data-filter="${esc(k)}">${esc(label)}<span class="c">${DATA.jobs.filter(test).length}</span></button>`).join("");
-  $("dateHead").textContent = stageFilter === "manual" || stageFilter === "archived" ? "Added" : "Applied";
+  $("dateHead").textContent = ["manual", "archived", "approved"].includes(stageFilter) ? "Added" : "Applied";
 
   const test = filters.find(([k]) => k === stageFilter)[2];
   const q = $("q").value.trim().toLowerCase();
@@ -486,7 +653,7 @@ function renderApps() {
   const [emptyTitle, emptyText] = EMPTY[stageFilter] || ["Nothing here yet", "Jobs appear here as the application routine works through them."];
 
   $("rows").innerHTML = jobs.length ? jobs.map(j => `
-    <tr class="row" data-job="${j.seq}">
+    <tr class="row" data-job="${esc(j.id)}">
       <td><div class="who"><div class="avatar">${esc(initials(j.company))}</div>
         <div><div class="t1">${esc(j.company)}</div><div class="t2">${esc(j.title)}</div></div></div></td>
       <td class="nowrap">${jobBadge(j)}${j.override.stage ? '<span class="mini">set by you</span>' : ""}</td>
@@ -512,6 +679,11 @@ function renderOutreach() {
 }
 
 function renderInbox() {
+  // Say when Gmail was last checked; warn once it is more than a day old (routine paused or failing).
+  const synced = parseWhen(DATA.inbox_synced), stale = !synced || Date.now() - synced > 864e5;
+  $("inboxLead").innerHTML = `Job emails found in Gmail by the inbox sync routine. ` + (synced
+    ? `<span class="${stale ? "stale" : ""}">Last checked ${esc(fmtWhen(DATA.inbox_synced))}${stale ? ". Check that the Inbox Sync routine is running." : "."}</span>`
+    : `<span class="stale">Gmail has not been checked yet.</span>`);
   $("irows").innerHTML = DATA.inbox.length ? DATA.inbox.map(e => {
     const link = safeHref(e["Gmail link"]);
     return `<tr>
@@ -520,7 +692,7 @@ function renderInbox() {
       <td>${badge(...(TYPE[e.Type] || TYPE.OTHER))}</td>
       <td class="nowrap t2">${fmtWhen(e["Email date"])}</td>
       <td class="right">${link ? `<a class="btn sm" href="${link}" target="_blank" rel="noopener">${ICON.link}Gmail</a>` : ""}</td></tr>`;
-  }).join("") : `<tr><td colspan="5"><div class="empty"><b>No emails yet</b>The outreach routine checks Gmail once a night and lists every job email here.</div></td></tr>`;
+  }).join("") : `<tr><td colspan="5"><div class="empty"><b>No emails yet</b>The inbox sync routine checks Gmail every few hours and lists every job email here.</div></td></tr>`;
 }
 
 /* Job drawer */
@@ -538,13 +710,103 @@ function timeline(j) {
       ${i.text ? `<div class="tl-text">${esc(i.text)}</div>` : ""}${i.link ? `<a class="tl-link" href="${i.link}" target="_blank" rel="noopener">Open in Gmail</a>` : ""}</div></div>`).join("");
 }
 
-function openJob(seq) {
-  const j = DATA.jobs.find(x => x.seq === seq);
-  if (!j) return closeJob();
-  openSeq = seq;
+/* Review panel: the same decisions as the review chat (prompts/resume_review.md), written to review.md. */
+const IN_REVIEW = new Set(["REVIEW", "QUESTIONS", "APPROVED"]);
+// Phone browsers cannot show a PDF inside the page, so they get a rendered image of it.
+const PHONE = matchMedia("(pointer: coarse), (max-width: 640px)");
+
+function sinceText(iso) {
+  const mins = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+  return mins < 1 ? "just now" : mins < 60 ? `${mins} min ago` : fmtWhen(iso);
+}
+
+function rejectBox() {
+  return `<div class="compose hidden" id="rejectBox">
+    <label for="rejectReason">Reason (optional)</label>
+    <input id="rejectReason" maxlength="500" placeholder="Not a fit, needs clearance, location">
+    <div class="save-row"><button class="btn danger solid" data-review="reject">${ICON.x}Reject job</button>
+      <button class="btn" data-review="cancel">Cancel</button>
+      <span class="t3">The routine will not apply and marks it Not Interested on Jobright.</span></div>
+  </div>`;
+}
+
+function resumeReview(j) {
+  const c = j.change || {}, running = changeRunning(j), pdf = resumeOf(j);
+  const pdfUrl = pdf && `${fileHref(j.folder, pdf)}?v=${j.resume_v}`;
+  let status = "";
+  if (running) status = `<div class="note busy"><span class="spin" aria-hidden="true"></span><div><b>Updating the resume</b>
+      <div class="t2">"${esc(c.request)}" · started ${sinceText(c.started)}. The new PDF shows here when it passes every check, usually in a few minutes.</div></div></div>`;
+  else if (c.state === "done") status = `<div class="note ok">${ICON.check}<div><b>Resume updated</b><div class="t2">${esc(c.summary)}</div></div></div>`;
+  else if (c.state === "failed") status = `<div class="note err">${ICON.x}<div><b>The change did not go through</b><div class="t2">${esc(c.summary)}</div></div></div>`;
+  return `<div class="d-sec">
+    <div class="sec-head"><h3>Review this resume</h3>${pdfUrl ? `<a class="link-btn" href="${pdfUrl}" target="_blank">Open full size</a>` : ""}</div>
+    ${status}
+    ${pdfUrl ? (PHONE.matches
+      ? `<a class="pdf-img" href="${pdfUrl}" target="_blank"><img src="/preview/${encodeURIComponent(j.folder)}?v=${j.resume_v}" alt="Resume for ${esc(j.company)}. Tap to open the PDF."></a>`
+      : `<iframe class="pdf" src="${pdfUrl}#navpanes=0&view=FitH" title="Resume for ${esc(j.company)}"></iframe>`)
+      : `<div class="note err">${ICON.file}<div><b>No resume PDF in this folder</b><div class="t2">Open the folder to check it.</div></div></div>`}
+    ${j.change_requests.length ? `<details class="flat"><summary>${ICON.chev}Earlier change requests (${j.change_requests.length})</summary>
+      <ol class="history inner">${j.change_requests.map(r => `<li>${esc(r)}</li>`).join("")}</ol></details>` : ""}
+    <div class="review-bar"><div class="review-actions">
+      <button class="btn primary" data-review="approve" ${running || !pdf ? "disabled" : ""}>${ICON.check}Approve</button>
+      <button class="btn" data-review="open-change" ${running ? "disabled" : ""}>${ICON.chat}Request changes</button>
+      <button class="btn danger" data-review="open-reject" ${running ? "disabled" : ""}>${ICON.x}Reject</button>
+    </div>
+    <div class="compose hidden" id="changeBox">
+      <label for="changeText">What should change?</label>
+      <textarea id="changeText" maxlength="2000" placeholder="Lead the first job with the backend API work and drop the testing bullet"></textarea>
+      <div class="save-row"><button class="btn primary" data-review="change">Send change</button>
+        <button class="btn" data-review="cancel">Cancel</button>
+        <span class="t3">Claude edits resume.tex with your resume rules, rebuilds the PDF and runs every check.</span></div>
+    </div>
+    ${rejectBox()}
+    <span class="msg err" id="rMsg"></span></div>
+  </div>`;
+}
+
+function questionForm(j) {
+  const qs = j.questions;
+  const field = (q, i) => {
+    const multi = /check/i.test(q.type);
+    const input = q.choices.length
+      ? `<input id="qa${i}" data-q="${i}" autocomplete="off" placeholder="${multi ? "Pick one or more, or type an answer" : "Pick one, or type an answer"}">`
+      : `<textarea id="qa${i}" data-q="${i}" placeholder="Type your answer"></textarea>`;
+    return `<div class="q">
+      <label class="q-text" for="qa${i}">${esc(q.text)}</label>
+      <div class="q-meta"><span class="tag ${q.required ? "req" : ""}">${q.required ? "Required" : "Optional"}</span><span>${esc(q.type)}</span>${q.hint ? `<span>${esc(q.hint)}</span>` : ""}</div>
+      ${q.choices.length ? `<div class="chips" data-for="${i}" data-multi="${multi}">${q.choices.map(c => `<button type="button" class="chip" data-chip="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}
+      ${input}</div>`;
+  };
+  return `<div class="d-sec">
+    <div class="sec-head"><h3>Answer the application questions</h3><span class="t3">${plural(qs.length, "question")}</span></div>
+    <p class="sec-lead">Your answers are saved word for word to your answer bank, so later jobs reuse them. The routine then finishes this application on its next run.</p>
+    ${qs.length ? qs.map(field).join("") : `<div class="note busy">${ICON.chat}<div><b>No open questions found</b><div class="t2">review.md lists none that still need an answer. Send it back and the routine tries the application again.</div></div></div>`}
+    <div class="review-bar"><div class="review-actions">
+      <button class="btn primary" data-review="answers">${ICON.check}${qs.length ? "Save answers" : "Send back to the routine"}</button>
+      <button class="btn danger" data-review="open-reject">${ICON.x}Don't apply</button></div>
+      ${rejectBox()}
+      <span class="msg err" id="rMsg"></span></div>
+  </div>`;
+}
+
+function reviewPanel(j) {
+  if (j.status === "REVIEW") return resumeReview(j);
+  if (j.status === "QUESTIONS") return questionForm(j);
+  if (j.status === "APPROVED") return `<div class="d-sec"><div class="note ok" style="margin:0">${ICON.check}<div><b>Approved</b>
+    <div class="t2">The application routine applies it on its next run, then it moves to your applications.</div></div></div></div>`;
+  return "";
+}
+
+function openJob(id) {
+  const j = findJob(id);
+  if (!j) return closeJob(true);
+  const switching = openId !== id;
+  const scroll = $("drawer").scrollTop;
+  openId = id; openSig = JSON.stringify(j); drawerDirty = false;
   const posting = safeHref(j.url);
+  const review = IN_REVIEW.has(j.status);
   const extra = j.files.filter(f => f !== resumeOf(j));
-  const more = (title, body) => body ? `<details><summary>${ICON.chev}${title}</summary><div class="inner">${body}</div></details>` : "";
+  const more = (title, body, cls = "") => body ? `<details><summary>${ICON.chev}${title}</summary><div class="inner ${cls}">${body}</div></details>` : "";
   $("drawer").innerHTML = `
     <div class="d-head">
       <div class="d-top"><div class="avatar">${esc(initials(j.company))}</div>
@@ -552,13 +814,14 @@ function openJob(seq) {
         <button class="close" id="dClose" aria-label="Close">${ICON.x}</button></div>
       <div class="d-meta">${jobBadge(j)}<span class="sep">${j.status === "APPLIED" ? "Applied" : "Added"} ${fmtWhen(j.run_time)}</span>${j.match ? `<span class="sep">${esc(j.match)} match</span>` : ""}</div>
       <div class="d-actions">
-        ${resumeOf(j) ? `<a class="btn primary" href="${fileHref(j.folder, resumeOf(j))}" target="_blank">${ICON.file}Open resume</a>` : ""}
+        ${resumeOf(j) && j.status !== "REVIEW" ? `<a class="btn primary" href="${fileHref(j.folder, resumeOf(j))}" target="_blank">${ICON.file}Open resume</a>` : ""}
         ${posting ? `<a class="btn" href="${posting}" target="_blank" rel="noopener">${ICON.link}Job posting</a>` : ""}
-        ${j.folder ? `<button class="btn" id="dFolder">${ICON.folder}Open folder</button>` : ""}
-        ${NEEDS_YOU.has(j.status) ? `<button class="btn" data-archive="${j.seq}">${ICON[j.override.archived ? "unarchive" : "archive"]}${j.override.archived ? "Unarchive" : "Archive"}</button>` : ""}
+        ${j.folder && !PHONE.matches ? `<button class="btn" id="dFolder">${ICON.folder}Open folder</button>` : ""}
+        ${j.status === "LIKED-MANUAL" ? `<button class="btn" data-archive="${esc(j.id)}">${ICON[j.override.archived ? "unarchive" : "archive"]}${j.override.archived ? "Unarchive" : "Archive"}</button>` : ""}
       </div>
     </div>
-    <div class="d-sec"><h3>Update status</h3>
+    ${reviewPanel(j)}
+    ${review ? "" : `<div class="d-sec"><h3>Update status</h3>
       <label class="field"><span>Stage</span><select id="oStage">
         <option value="">Automatic: ${esc(j.auto_stage || (STATUS[j.status] || [j.status])[0])}</option>
         ${DATA.stages.map(s => `<option value="${esc(s)}" ${j.override.stage === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
@@ -566,20 +829,33 @@ function openJob(seq) {
       <label class="check"><input type="checkbox" id="oFollow" ${j.override.followed_up ? "checked" : ""}>Done for now (hide from Needs your attention)</label>
       <div class="save-row"><button class="btn primary" id="oSave">${ICON.check}Save</button><span class="msg" id="oMsg"></span></div>
     </div>
-    <div class="d-sec"><h3>Activity</h3><div class="tl">${timeline(j)}</div></div>
+    <div class="d-sec"><h3>Activity</h3><div class="tl">${timeline(j)}</div></div>`}
     ${more("Why it's a match", j.fit && esc(j.fit))}
     ${more("Resume changes for this job", j.edits && esc(j.edits))}
+    ${j.files.includes("jd.txt") ? `<details id="jdBox"><summary>${ICON.chev}Job description</summary><div class="inner jd">Loading...</div></details>` : ""}
     ${more("Routine notes", j.status === "APPLIED" && j.notes && esc(j.notes))}
     ${more("Other files", extra.length && extra.map(f => `<a href="${fileHref(j.folder, f)}" target="_blank">${esc(f)}</a>`).join("   "))}`;
-  $("dClose").onclick = closeJob;
-  $("oSave").onclick = save;
+  $("dClose").onclick = () => closeJob();
+  if ($("oSave")) $("oSave").onclick = save;
   if ($("dFolder")) $("dFolder").onclick = () => post("/api/open-folder", { folder: j.folder }).catch(e => alert("Could not open folder: " + e.message));
+  if ($("jdBox")) $("jdBox").addEventListener("toggle", async e => {
+    const inner = e.target.querySelector(".inner");
+    if (!e.target.open || inner.dataset.loaded) return;
+    try {
+      const res = await fetch(fileHref(j.folder, "jd.txt"));
+      if (!res.ok) throw new Error(res.status);
+      inner.textContent = (await res.text()).trim();
+      inner.dataset.loaded = "1";
+    } catch (err) { inner.textContent = "Could not load the job description."; }
+  });
+  $("drawer").scrollTop = switching ? 0 : scroll;
   $("drawer").classList.add("open");
   $("scrim").classList.add("open");
 }
 
-function closeJob() {
-  openSeq = null;
+function closeJob(force) {
+  if (!force && drawerDirty && !confirm("Discard what you typed?")) return;
+  openId = null; openSig = ""; drawerDirty = false;
   $("drawer").classList.remove("open");
   $("scrim").classList.remove("open");
 }
@@ -591,8 +867,9 @@ async function post(path, body) {
 
 async function save() {
   try {
-    await post("/api/override", { url: DATA.jobs.find(x => x.seq === openSeq).url, stage: $("oStage").value, note: $("oNote").value.trim(), followed_up: $("oFollow").checked });
+    await post("/api/override", { url: findJob(openId).url, stage: $("oStage").value, note: $("oNote").value.trim(), followed_up: $("oFollow").checked });
     document.activeElement.blur();
+    drawerDirty = false;
     await load();
     $("oMsg").className = "msg"; $("oMsg").textContent = "Saved";
   } catch (e) {
@@ -600,10 +877,80 @@ async function save() {
   }
 }
 
+// After a decision, go straight to the next resume or question set waiting for you.
+function nextInReview(after) {
+  return DATA.jobs.filter(j => needsYou(j) && (j.status === "REVIEW" || j.status === "QUESTIONS") && j.id !== after)
+    .sort((a, b) => (a.run_time || "").localeCompare(b.run_time || ""))[0];
+}
+
+async function reviewAction(action, button) {
+  const j = findJob(openId);
+  if (!j) return;
+  const show = (id, on) => { const el = $(id); if (el) el.classList.toggle("hidden", !on); };
+  const fail = e => { $("rMsg").textContent = "Could not save: " + e.message; button.disabled = false; };
+  $("rMsg").textContent = "";
+  if (action === "open-change" || action === "open-reject") {
+    const box = action === "open-change" ? "changeBox" : "rejectBox";
+    show("changeBox", box === "changeBox"); show("rejectBox", box === "rejectBox");
+    $(box).querySelector("textarea, input").focus();
+    return;
+  }
+  if (action === "cancel") { show("changeBox", false); show("rejectBox", false); drawerDirty = false; return; }
+
+  button.disabled = true;
+  try {
+    let done;
+    if (action === "approve") {
+      await post("/api/review", { folder: j.folder, action: "approve" });
+      done = `Approved ${j.company}. The routine applies it on its next run.`;
+    } else if (action === "reject") {
+      await post("/api/review", { folder: j.folder, action: "reject", reason: $("rejectReason").value.trim() });
+      done = `Rejected ${j.company}. The routine will not apply.`;
+    } else if (action === "change") {
+      const request = $("changeText").value.trim();
+      if (!request) { button.disabled = false; $("changeText").focus(); return; }
+      await post("/api/review", { folder: j.folder, action: "change", request });
+      drawerDirty = false;
+      toast("Change sent. The new resume shows here in a few minutes.");
+      return load();
+    } else if (action === "answers") {
+      const answers = j.questions.map((q, i) => ({ question: q.text, answer: $("qa" + i).value.trim() }));
+      const missing = j.questions.findIndex((q, i) => q.required && !answers[i].answer);
+      if (missing >= 0) { button.disabled = false; $("qa" + missing).focus(); $("rMsg").textContent = "Answer every required question first."; return; }
+      await post("/api/answers", { folder: j.folder, answers });
+      done = j.questions.length ? `Saved ${plural(j.questions.length, "answer")} to your answer bank. The routine finishes ${j.company} next run.` : `Sent ${j.company} back to the routine.`;
+    }
+    drawerDirty = false;
+    await load();
+    const next = nextInReview(j.id);
+    if (next) { openJob(next.id); toast(done + " Showing the next one."); }
+    else { closeJob(true); toast(done + " Nothing else is waiting for you."); }
+  } catch (e) { fail(e); }
+}
+
+// Option chips fill the answer box; checkbox questions take several, separated by "; ".
+function pickChip(chip) {
+  const group = chip.closest(".chips"), input = $("qa" + group.dataset.for), value = chip.dataset.chip;
+  if (group.dataset.multi === "true") {
+    const picked = input.value.split(";").map(s => s.trim()).filter(Boolean);
+    const at = picked.indexOf(value);
+    if (at >= 0) picked.splice(at, 1); else picked.push(value);
+    input.value = picked.join("; ");
+  } else input.value = value;
+  syncChips(input);
+  drawerDirty = true;
+}
+function syncChips(input) {
+  const group = document.querySelector(`.chips[data-for="${input.dataset.q}"]`);
+  if (!group) return;
+  const picked = new Set(input.value.split(group.dataset.multi === "true" ? ";" : "\n").map(s => s.trim()));
+  group.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", picked.has(c.dataset.chip)));
+}
+
 // Jobs in the review queue are rejected in review.md so the routine never applies them
 // (it marks them Not Interested on Jobright); other jobs are only hidden via overrides.json.
-async function toggleArchive(seq) {
-  const j = DATA.jobs.find(x => x.seq === seq);
+async function toggleArchive(id) {
+  const j = findJob(id);
   if (!j) return;
   try {
     if (j.status === "REVIEW" || j.status === "QUESTIONS") {
@@ -612,7 +959,7 @@ async function toggleArchive(seq) {
     } else {
       await post("/api/override", { url: j.url, archived: !j.override.archived });
     }
-    if (openSeq === seq) closeJob();
+    if (openId === id) closeJob(true);
     await load();
   } catch (e) {
     alert("Could not archive: " + e.message);
@@ -629,17 +976,23 @@ function go(p) {
 document.addEventListener("click", e => {
   const t = e.target;
   if (t.closest("[data-stop]")) return;
-  const arch = t.closest("[data-archive]"); if (arch) return toggleArchive(+arch.dataset.archive);
+  const rev = t.closest("[data-review]"); if (rev) return reviewAction(rev.dataset.review, rev);
+  const chip = t.closest("[data-chip]"); if (chip) return pickChip(chip);
+  const arch = t.closest("[data-archive]"); if (arch) return toggleArchive(arch.dataset.archive);
   const nav = t.closest("[data-page]"); if (nav) return go(nav.dataset.page);
   const goto = t.closest("[data-goto]"); if (goto) { stageFilter = "all"; renderApps(); return go(goto.dataset.goto); }
   if (t.closest("[data-needs]")) { stageFilter = "manual"; renderApps(); return go("applications"); }
   const stage = t.closest("[data-stage]"); if (stage) { stageFilter = stage.dataset.stage; renderApps(); return go("applications"); }
   const pill = t.closest("[data-filter]"); if (pill) { stageFilter = pill.dataset.filter; return renderApps(); }
-  const row = t.closest("[data-job]"); if (row && !t.closest(".drawer") && !t.closest("a")) return openJob(+row.dataset.job);
+  const row = t.closest("[data-job]"); if (row && !t.closest(".drawer") && !t.closest("a")) return openJob(row.dataset.job);
 });
 $("q").addEventListener("input", renderApps);
-$("scrim").addEventListener("click", closeJob);
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeJob(); });
+$("drawer").addEventListener("input", e => {
+  drawerDirty = true;
+  if (e.target.dataset.q != null) syncChips(e.target);
+});
+$("scrim").addEventListener("click", () => closeJob());
+document.addEventListener("keydown", e => { if (e.key === "Escape" && openId != null) closeJob(); });
 
 const THEME_ICON = {
   dark: '<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
@@ -647,7 +1000,10 @@ const THEME_ICON = {
 };
 function paintThemeBtn() {
   const dark = document.documentElement.dataset.theme === "dark";
-  $("themeBtn").innerHTML = dark ? `${THEME_ICON.light}Light mode` : `${THEME_ICON.dark}Dark mode`;
+  $("themeBtn").innerHTML = `<span class="ic">${THEME_ICON[dark ? "light" : "dark"]}</span><span class="lbl">${dark ? "Light mode" : "Dark mode"}</span>`;
+  $("themeBtn").setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+  // Phone status bar matches the page background.
+  $("themeColor").content = getComputedStyle(document.documentElement).getPropertyValue("--surface").trim() || "#ffffff";
 }
 $("themeBtn").addEventListener("click", () => {
   const dark = document.documentElement.dataset.theme !== "dark";
@@ -658,7 +1014,6 @@ $("themeBtn").addEventListener("click", () => {
 paintThemeBtn();
 
 load();
-setInterval(load, 60000);
 </script>
 </body>
 </html>
