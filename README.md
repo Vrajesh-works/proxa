@@ -102,7 +102,7 @@ JobHunt is a set of plain-text instructions (prompts, a skill, rules) plus a sma
 | Tailored resumes | The resume-writer skill, installed as an Aside user skill |
 | Run on a schedule | Two Aside Routines (the free plan allows 3) |
 | Tell you when something needs you | Aside notifications |
-| Phone access (optional) | Dashboard over Tailscale; review chat through [aside-relay](https://github.com/mym0404/aside-relay) |
+| Phone access (optional) | Dashboard over Tailscale; review chat through [aside-relay](https://github.com/mym0404/aside-relay) ([guide](docs/phone-access.md)) |
 
 Full walkthrough: **[docs/aside-setup.md](docs/aside-setup.md)**.
 
@@ -153,7 +153,7 @@ You also need an account on each job site you pick, and an email inbox for appli
 - **Morning:** open the dashboard. *Needs you* lists resumes to review, questions to answer, and jobs saved for you to finish by hand (CAPTCHAs, assessments, questions the routine must never answer).
 - **During the day:** the Applications routine runs every hour until your daily goal or cutoff. With resume review on, each resume notifies you and waits a few minutes for your decision before moving on.
 - **Anytime:** Inbox Sync logs replies, and the pipeline updates on its own. Mark interviews, add notes, or log your own steps (for example "completed the assessment") on any job.
-- **From your phone** (optional): see the phone section of [docs/aside-setup.md](docs/aside-setup.md#9-daily-use).
+- **From your phone** (optional): put the dashboard on your home screen over Tailscale, on Windows or macOS ([docs/phone-access.md](docs/phone-access.md)).
 
 ## Configuration
 
@@ -187,7 +187,7 @@ JobHunt/
 │   └── resume-writer/         # Resume research, writing and ATS review (Aside user skill)
 ├── profile/                   # Your private files; only *.example.* templates are shared
 ├── os/                        # JobHunt OS dashboard (server.py + index.html, stdlib only)
-├── docs/                      # Aside setup, phone access, screenshot
+├── docs/                      # Aside setup, phone access (Tailscale), screenshot
 ├── JobHunt OS.bat             # Open the dashboard on Windows
 ├── JobHunt OS.command         # Open the dashboard on macOS
 │

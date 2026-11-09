@@ -37,7 +37,7 @@ ANSWER_BANK = ROOT / "profile" / "answer_bank.md"
 
 HOST, PORT = "127.0.0.1", 8765
 # Hosts the dashboard answers to: this PC, and this PC's Tailscale name when the phone reaches it
-# through `tailscale serve` (tailnet only; see docs/aside-relay-windows.md). Checking Host blocks
+# through `tailscale serve` (tailnet only; see docs/phone-access.md). Checking Host blocks
 # DNS rebinding, where a web page points its own domain at 127.0.0.1 to read the dashboard.
 LOCAL_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
 TAILNET_HOST = re.compile(r"^[a-z0-9-]+\.[a-z0-9-]+\.ts\.net(:\d+)?$")

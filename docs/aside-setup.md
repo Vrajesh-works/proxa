@@ -118,7 +118,7 @@ In Settings > Routines, choose Run now on JobHunt - Applications and follow it i
 
 - **Dashboard:** http://127.0.0.1:8765 (`JobHunt OS.bat` on Windows, `JobHunt OS.command` on macOS). Review resumes (approve, reject, request a change), answer queued questions, follow your pipeline and inbox.
 - **Chat:** in the JobHunt project say "review resumes" to review and answer questions in a conversation (prompts/resume_review.md).
-- **Phone (optional):** the dashboard and review chat can be reached privately over Tailscale. On Windows, [aside-relay-windows.md](aside-relay-windows.md) covers the chat relay and the dashboard; on macOS, aside-relay runs as is (https://github.com/mym0404/aside-relay) and the dashboard part of that guide works the same.
+- **Phone (optional):** reach the dashboard, and optionally the review chat, privately over Tailscale on Windows or macOS: [phone-access.md](phone-access.md).
 
 ## Updating
 
