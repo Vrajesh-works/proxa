@@ -1,6 +1,6 @@
 """JobHunt OS: local dashboard server for the JobHunt folder.
 
-Reads the routines' logs (tracker.csv, outreach/outreach.csv, inbox.csv) on every
+Reads the routines' logs (tracker.csv, inbox.csv, and outreach/outreach.csv if present) on every
 request, serves per-job files from applications/, and stores dashboard edits in
 os/overrides.json. Binds to 127.0.0.1 only. Standard library only.
 """
@@ -100,16 +100,16 @@ CHANGE_TIMEOUT = 30 * 60  # seconds
 # Headless Claude Code run that applies one change request, as the review chat would.
 CHANGE_PROMPT = """You are editing one resume for the JobHunt candidate. This run is non-interactive: nobody can answer questions, so never ask any.
 
-Job folder: applications\\{folder}
+Job folder: applications/{folder}
 The candidate's change request, word for word (it is already logged under "Change requests" in review.md; do not log it again):
 <request>
 {request}
 </request>
 
-Do what prompts\\resume_review.md says for a "Change" answer, steps 2 and 3. First read every file its FIRST line lists, and that folder's jd.txt and research.md.
+Do what prompts/resume_review.md says for a "Change" answer, steps 2 and 3. First read every file its FIRST line lists, and that folder's jd.txt and research.md.
 - Edit only resume.tex and the resume PDF in that folder. Never edit review.md, tracker.csv, answer_bank.md or any other folder. Never open a browser, apply to a job, or send anything.
 - If part of the request would break a rule, make the closest change that keeps every rule.
-- Rebuild and verify exactly as prompts\\application_routine.md STEP 2 items 3 and 4 say (pdflatex only, one page, every check, pdfinfo). Delete the build leftovers.
+- Rebuild and verify exactly as prompts/application_routine.md STEP 2 items 3 and 4 say (pdflatex only, one page, every check, pdfinfo). Delete the build leftovers.
 
 Final reply: one or two short plain sentences saying what changed, and which rule blocked any part of the request. No markdown. If the resume could not be rebuilt so it passes every check, start the reply with "FAILED:" and restore the resume to a version that passes."""
 
@@ -460,6 +460,8 @@ def build_data():
             "by_day": by_day,
         },
         "jobs": jobs,
+        # Outreach is an optional add-on: the dashboard hides it when no outreach log exists.
+        "has_outreach": OUTREACH.exists(),
         "outreach": outreach,
         "inbox": sorted(inbox, key=lambda e: e.get("Email date", ""), reverse=True),
         "inbox_synced": inbox_last_sync(),
@@ -468,7 +470,7 @@ def build_data():
 
 # Review actions. The dashboard edits review.md exactly as the review chat does
 # (prompts/resume_review.md); the application routine's STEP 0 and REVIEW WAIT then
-# apply APPROVED jobs and close REJECTED ones (Not Interested on Jobright, SKIPPED, CLOSED).
+# apply APPROVED jobs and close REJECTED ones (Not interested on its job site, SKIPPED, CLOSED).
 
 class ReviewError(Exception):
     def __init__(self, message, code=409):
@@ -554,7 +556,9 @@ def request_change(folder, request):
 
 
 def claude_exe():
-    return shutil.which("claude") or str(Path.home() / ".local" / "bin" / "claude.exe")
+    # The native installer puts claude in ~/.local/bin, which may be missing from PATH at login.
+    name = "claude.exe" if sys.platform == "win32" else "claude"
+    return shutil.which("claude") or str(Path.home() / ".local" / "bin" / name)
 
 
 def run_change(folder, request):
@@ -637,7 +641,7 @@ preview_lock = threading.Lock()
 def resume_preview(folder):
     """PNG of a job's resume PDF for phone browsers, which cannot show a PDF inside a page.
 
-    Rendered with MiKTeX's pdftoppm (next to the pdflatex in config.md) into os/cache, keyed
+    Rendered with poppler's pdftoppm (next to the pdflatex in config.md, else on PATH) into os/cache, keyed
     by the PDF's modification time. The job folder and the PDF itself are never touched.
     Returns the PNG path, or None.
     """
@@ -652,7 +656,8 @@ def resume_preview(folder):
     with preview_lock:
         if out.is_file():
             return out
-        exe = Path(config.get("pdflatex", "")).with_name("pdftoppm.exe")
+        pdftoppm = "pdftoppm.exe" if sys.platform == "win32" else "pdftoppm"
+        exe = Path(config.get("pdflatex", "")).with_name(pdftoppm) if config.get("pdflatex") else Path()
         if not exe.is_file():
             exe = Path(shutil.which("pdftoppm") or "")
         if not exe.is_file():
@@ -788,10 +793,20 @@ class Handler(BaseHTTPRequestHandler):
             if not payload.get("folder") or not target or not target.is_dir():
                 self.send_json(404, {"error": "not found"})
                 return
-            os.startfile(target)  # opens Windows Explorer
+            open_in_file_manager(target)
             self.send_json(200, {"ok": True})
         else:
             self.send_json(404, {"error": "not found"})
+
+
+def open_in_file_manager(target):
+    """Show a folder in Explorer (Windows), Finder (macOS) or the desktop's file manager."""
+    if sys.platform == "win32":
+        os.startfile(target)
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", str(target)])
+    else:
+        subprocess.Popen(["xdg-open", str(target)])
 
 
 class Server(ThreadingHTTPServer):

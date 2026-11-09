@@ -318,7 +318,7 @@
     .theme-btn .lbl { display: none; }
     .theme-btn svg { width: 20px; height: 20px; }
 
-    .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+    .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0;
       padding: 6px max(6px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
       border-top: 1px solid var(--border);
       background: color-mix(in srgb, var(--surface) 92%, transparent); -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px); }
@@ -390,7 +390,7 @@
     <nav class="tabs" aria-label="Pages">
       <button class="nav on" data-page="overview"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span><span class="lbl">Overview</span></button>
       <button class="nav" data-page="applications"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span class="tab-badge" id="nNeed"></span></span><span class="lbl">Applications</span><span class="badge" id="nApps"></span></button>
-      <button class="nav" data-page="outreach"><span class="ic"><svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></span><span class="lbl">Outreach</span><span class="badge" id="nOut"></span></button>
+      <button class="nav" data-page="outreach" id="navOut"><span class="ic"><svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></span><span class="lbl">Outreach</span><span class="badge" id="nOut"></span></button>
       <button class="nav" data-page="inbox"><span class="ic"><svg viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg></span><span class="lbl">Inbox</span><span class="badge" id="nIn"></span></button>
     </nav>
     <button class="nav theme-btn" id="themeBtn" aria-label="Switch theme"></button>
@@ -540,14 +540,27 @@ async function load() {
   try {
     const res = await fetch("/api/data", { cache: "no-store" });
     DATA = await res.json();
+    applyFeatures();
     render();
     $("liveDot").classList.remove("off");
     $("updated").textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   } catch (e) {
     $("liveDot").classList.add("off");
-    $("updated").textContent = "Offline. Run JobHunt OS.bat";
+    $("updated").textContent = "Offline. Start JobHunt OS";
   }
   pollTimer = setTimeout(load, DATA && DATA.jobs.some(changeRunning) ? 5000 : 60000);
+}
+
+// Outreach is an optional add-on. Without an outreach log, hide its tab, stat, filter and stage.
+function applyFeatures() {
+  const on = !!DATA.has_outreach;
+  $("navOut").classList.toggle("hidden", !on);
+  if (!on) {
+    DATA.stages = DATA.stages.filter(s => s !== "Reached out");
+    delete FILTERS.reached;
+    if (stageFilter === "reached") stageFilter = "all";
+    if (page === "outreach") go("overview");
+  }
 }
 
 function render() {
@@ -611,7 +624,9 @@ function renderOverview() {
   $("stats").innerHTML = [
     stat("Applied today", `${st.applied_today}<small> / ${goal}</small>`, "", 100 * st.applied_today / goal),
     stat("Total applications", st.applied_total, waiting ? `${waiting} waiting for you` : "All handled by the routine"),
-    stat("Outreach emails", st.emails_scheduled, `${st.companies_reached} ${st.companies_reached === 1 ? "company" : "companies"} contacted`),
+    DATA.has_outreach
+      ? stat("Outreach emails", st.emails_scheduled, `${st.companies_reached} ${st.companies_reached === 1 ? "company" : "companies"} contacted`)
+      : stat("Interviews", sc.Interview + sc.Offer, `${plural(sc.Assessment, "assessment")} so far`),
     stat("Response rate", `${rate}%`, `${plural(responded, "response")} so far`),
   ].join("");
 
@@ -757,7 +772,7 @@ function rejectBox() {
     <input id="rejectReason" maxlength="500" placeholder="Not a fit, needs clearance, location">
     <div class="save-row"><button class="btn danger solid" data-review="reject">${ICON.x}Reject job</button>
       <button class="btn" data-review="cancel">Cancel</button>
-      <span class="t3">The routine will not apply and marks it Not Interested on Jobright.</span></div>
+      <span class="t3">The routine will not apply and marks it Not interested on its job site.</span></div>
   </div>`;
 }
 
@@ -1040,13 +1055,13 @@ function syncChips(input) {
 }
 
 // Jobs in the review queue are rejected in review.md so the routine never applies them
-// (it marks them Not Interested on Jobright); other jobs are only hidden via overrides.json.
+// (it marks them Not interested on their job site); other jobs are only hidden via overrides.json.
 async function toggleArchive(id) {
   const j = findJob(id);
   if (!j) return;
   try {
     if (j.status === "REVIEW" || j.status === "QUESTIONS") {
-      if (!confirm(`Archive ${j.company} - ${j.title}?\n\nThe routine will not apply to it and will mark it Not Interested on Jobright. This cannot be undone here.`)) return;
+      if (!confirm(`Archive ${j.company} - ${j.title}?\n\nThe routine will not apply to it and will mark it Not interested on its job site. This cannot be undone here.`)) return;
       await post("/api/archive-review", { folder: j.folder });
     } else {
       await post("/api/override", { url: j.url, archived: !j.override.archived });

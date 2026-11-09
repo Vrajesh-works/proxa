@@ -1,7 +1,7 @@
 {
   "name": "JobHunt OS",
   "short_name": "JobHunt",
-  "description": "Your job search: resumes to review, applications, outreach and inbox.",
+  "description": "Your job search: resumes to review, applications and inbox.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

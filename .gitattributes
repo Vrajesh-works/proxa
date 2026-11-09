@@ -1,2 +1,6 @@
 # Patches must keep LF line endings or git apply fails
 *.patch -text
+
+# Shell launchers for macOS must keep LF line endings
+*.command text eol=lf
+*.sh text eol=lf

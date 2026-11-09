@@ -14,27 +14,34 @@ Format: keep every setting as a `- Key: value` line (the dashboard parses them).
 - LinkedIn URL: https://www.linkedin.com/in/alex-example/
 - GitHub URL: https://github.com/alex-example
 
+## Job sources
+The application routine uses every site in "Job sources", in that order. Sign in to each one in the Aside browser first. Set the search filters you want on the site itself and paste the resulting search URL below; the routine never changes your filters.
+Supported: Jobright, LinkedIn, Indeed, Glassdoor, Wellfound, Handshake, Other. Delete the search lines of sites you do not use.
+- Job sources: Jobright, LinkedIn
+- Jobright search: https://jobright.ai/jobs (uses the job preferences saved in your Jobright account)
+- LinkedIn search: https://www.linkedin.com/jobs/search/?keywords=software%20engineer&location=United%20States&f_TPR=r86400
+- Indeed search: [Indeed search URL with your filters, e.g. https://www.indeed.com/jobs?q=software+engineer&l=United+States&fromage=1]
+- Glassdoor search: [Glassdoor Jobs search URL with your filters]
+- Wellfound search: https://wellfound.com/jobs (uses the job preferences saved in your Wellfound profile)
+- Handshake search: [Jobs search URL from your school's Handshake, with your filters]
+- Other job sites: [none, or "Site name: search URL", separated by semicolons]
+
 ## Accounts and tools
-- Job source: Jobright.ai Jobs list, https://jobright.ai/jobs, using the filters already saved there
-- Outreach email account: alex.example@school.edu (Outlook on the web, https://outlook.cloud.microsoft). Use a separate account from the application Email if you can: a free Gmail account gets blocked after a burst of cold emails. Gmail on the web also works.
-- Saved logins: [password manager or browser vault the agent can use]
+- Saved logins: Aside Password Manager (fills job portal logins without showing the passwords to the agent)
 - Other inboxes for verification codes: [none, or e.g. a school Outlook inbox]
-- pdflatex: [full path to pdflatex.exe, e.g. C:\Users\<you>\AppData\Local\Programs\MiKTeX\miktex\bin\x64\pdflatex.exe]
-- Expected PDF Producer: MiKTeX pdfTeX
+- Other inboxes to sync: [none, or e.g. alex.example@school.edu (Outlook on the web, https://outlook.cloud.microsoft)]. Read only, by the Inbox Sync routine, besides the Email above.
+- pdflatex: [full path. Windows (MiKTeX): C:\Users\<you>\AppData\Local\Programs\MiKTeX\miktex\bin\x64\pdflatex.exe. macOS (MacTeX): /Library/TeX/texbin/pdflatex]
+- Expected PDF Producer: [what pdfinfo shows after a test build: "MiKTeX pdfTeX-..." on Windows, "pdfTeX-..." on macOS]
 
 ## Schedule and limits
 - Application routine schedule: hourly, Monday to Friday, 8:00 AM to 7:00 PM (cron 0 8-19 * * 1-5)
 - Application cutoff: 8:00 PM (no new application after this)
 - Daily application goal: 50
-- Resume review before applying: No (Yes = resumes wait for your approval in a review chat that follows prompts\resume_review.md)
+- Resume review before applying: No (Yes = resumes wait for your approval in the dashboard, or in a review chat that follows prompts/resume_review.md)
 - Max resumes waiting for review: 20
 - Review wait per resume: 10 minutes (the routine writes one resume, waits this long for the review, then moves on to the next job)
-- Ask about unknown application questions: No (Yes = the routine queues questions it cannot answer for you to answer in the review chat, instead of Liking the job)
-- Outreach routine schedule: hourly from 8:00 PM, last run 5:00 AM (cron 0 20-23,0-5 * * *)
-- Outreach send time: from 8:00 AM the next weekday morning, one email every 2 minutes (never all at the same minute)
-- Outreach daily cap: 100 emails per send day
-- Outreach emails per job: at least 1, at most 3
-- Inbox sync schedule: every 3 hours from 8:00 AM, last run 11:00 PM, every day (cron 0 8-23/3 * * *); read only, runs even while the outreach routine is paused
+- Ask about unknown application questions: No (Yes = the routine queues questions it cannot answer for you to answer in the dashboard or the review chat, instead of saving the job for manual)
+- Inbox sync schedule: every 3 hours from 8:00 AM, last run 11:00 PM, every day (cron 0 8-23/3 * * *); read only
 
 ## Job filters
 - Skip: senior, 4+ years, security clearance, citizen-only, non-software roles
@@ -62,7 +69,3 @@ Experience in resume order. Bullet counts are locked.
 
 ## Application form reminders
 - [Personal form pitfalls, e.g. school dropdowns with similar names, clearing an autofilled current company]
-
-## Outreach notes
-- Topics or projects to highlight when relevant: [ ]
-- Anything to never mention: [ ]

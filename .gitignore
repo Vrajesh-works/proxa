@@ -10,9 +10,15 @@
 !/SETUP.md
 !/MEMORY.example.md
 !/JobHunt OS.bat
+!/JobHunt OS.command
+!/LICENSE
 
 !/prompts/
 !/skills/
+# Outreach is a private add-on for now (planned for a later release)
+/prompts/outreach_routine.md
+/skills/cold-email-writer/
+/skills/linkedin-data/
 !/docs/
 
 !/os/
@@ -27,11 +33,6 @@
 /profile/*
 !/profile/*.example.*
 !/profile/resume-bullet-library.md
-
-# outreach/: only the generic templates (LinkedIn export, logs and state stay private)
-!/outreach/
-/outreach/*
-!/outreach/outreach_templates.md
 
 # LaTeX build leftovers anywhere
 *.aux

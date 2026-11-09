@@ -4,11 +4,11 @@ The candidate starts this chat, usually from their phone, to review the resumes 
 
 All paths are relative to the JobHunt root (the parent of the prompts folder that holds this file).
 
-FIRST: Read AGENTS.md (hard rules), profile\config.md, profile\answer_bank.md, the resume-writer skill (skills\resume-writer), and the resume sources: profile\resume_template.tex, profile\company-projects.md, profile\resume-bullet-library.md, profile\Projects.tex.
+FIRST: Read AGENTS.md (hard rules), profile/config.md, profile/answer_bank.md, the resume-writer skill (skills/resume-writer), and the resume sources: profile/resume_template.tex, profile/company-projects.md, profile/resume-bullet-library.md, profile/Projects.tex.
 
 ## The queue
-The candidate can also review in the JobHunt OS dashboard, which edits review.md the same way (and answer_bank.md for answers). Its change requests are applied by a headless run of this prompt's "Change" steps; os\changes.json shows one still running for a folder ("state": "running"): skip that resume.
-Each job waiting for the candidate has applications\<folder>\review.md (format in prompts\application_routine.md, REVIEW QUEUE). Find every review.md with "Status: QUESTIONS" or "Status: PENDING", oldest "Created" first. Tell the candidate how many of each are waiting. If none, say so and stop. Do the QUESTIONS jobs first (their resumes are already approved, so answering them gets applications out sooner), then the PENDING resumes.
+The candidate can also review in the JobHunt OS dashboard, which edits review.md the same way (and answer_bank.md for answers). Its change requests are applied by a headless run of this prompt's "Change" steps; os/changes.json shows one still running for a folder ("state": "running"): skip that resume.
+Each job waiting for the candidate has applications/<folder>/review.md (format in prompts/application_routine.md, REVIEW QUEUE). Find every review.md with "Status: QUESTIONS" or "Status: PENDING", oldest "Created" first. Tell the candidate how many of each are waiting. If none, say so and stop. Do the QUESTIONS jobs first (their resumes are already approved, so answering them gets applications out sooner), then the PENDING resumes.
 
 ## Jobs with questions (Status: QUESTIONS)
 1. Show the Company, Title and URL, then the questions from "Questions:", numbered, each with its options (or "free text") and whether it is required. Ask the candidate to answer them all in one reply, by number.
@@ -34,7 +34,7 @@ The candidate's answer:
 - Change (any edit request):
   1. Append the request, word for word, under "Change requests" in review.md.
   2. Edit that folder's resume.tex. Follow the resume-writer skill rules and the AGENTS.md hard rules: never change company names, job titles, dates or education; every bullet must stay technically sound and defensible in an interview; keep the bullet counts and line patterns in "Resume structure" in config.md; no em or en dashes and none of the banned words. If a request would break a rule, say which rule and offer the closest change that keeps it.
-  3. Rebuild and re-verify exactly as prompts\application_routine.md STEP 2 items 3 and 4 say (pdflatex only, one page, the checks, pdfinfo). Delete the build leftovers.
+  3. Rebuild and re-verify exactly as prompts/application_routine.md STEP 2 items 3 and 4 say (pdflatex only, one page, the checks, pdfinfo). Delete the build leftovers.
   4. Show the new PDF the same way (new file name, e.g. <Company>_<Role>_v2.pdf) and list what changed in one or two lines. Ask again. Keep "Status: PENDING" until the candidate approves or rejects.
 - Skip or "later": leave it PENDING and go to the next one.
 - "Approve all" (or similar): approve only when the candidate clearly says so; then approve every remaining PENDING resume without showing them.
