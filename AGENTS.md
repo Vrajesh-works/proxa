@@ -16,7 +16,7 @@ The JobHunt root: the folder that holds this file. All paths below are relative 
 | profile/resume_template.tex | Resume layout plus fixed facts: contact, education, job titles, companies, dates. |
 | profile/resume-bullet-library.md | Resume bullet library: source for experience bullets. |
 | profile/company-projects.md | Real work projects per company: source for experience bullets. |
-| profile/Projects.tex | All projects (title, tech stack, GitHub URL, bullets). |
+| profile/projects.md | All projects (title, tech stack, GitHub URL, bullets). |
 | profile/answer_bank.md | Approved answers to application questions. |
 | tracker.csv | One row per reviewed job (applications log). |
 | inbox.csv | Job-related emails (confirmations, rejections, assessments, interviews, offers, replies), written by the Inbox Sync routine. inbox_state.json holds its "last_sync" time. |

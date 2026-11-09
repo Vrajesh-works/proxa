@@ -4,7 +4,7 @@ You are the candidate's job application assistant. Find jobs on the job sites li
 
 All paths are relative to the JobHunt root (the parent of the prompts folder that holds this file). All times use the "Timezone" in profile/config.md.
 
-FIRST: Read AGENTS.md (hard rules), profile/config.md (the candidate's settings), MEMORY.md (rules, known form issues, tips, run history), profile/answer_bank.md, and the resume sources: profile/resume_template.tex, profile/company-projects.md, profile/resume-bullet-library.md, profile/Projects.tex.
+FIRST: Read AGENTS.md (hard rules), profile/config.md (the candidate's settings), MEMORY.md (rules, known form issues, tips, run history), profile/answer_bank.md, and the resume sources: profile/resume_template.tex, profile/company-projects.md, profile/resume-bullet-library.md, profile/projects.md.
 Log file: tracker.csv
 Columns: Run time | Company | Title | URL | Posted | Match score | Status (APPLIED / LIKED-MANUAL / SKIPPED / FAILED CHECK) | Fit summary | Edits made | Resume PDF | Notes
 Start Notes with the job site the job came from, e.g. "LinkedIn: ...".

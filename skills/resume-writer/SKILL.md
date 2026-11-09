@@ -98,7 +98,7 @@ Now fill my blank LaTeX template (profile\resume_template.tex) using the researc
 
 ### RULES FOR PROJECTS
 
-- Use projects from my Projects.tex file (profile\Projects.tex), use only the most relevant ones, as many as "Projects on resume" in config.md
+- Use projects from my projects.md file (profile\projects.md), use only the most relevant ones, as many as "Projects on resume" in config.md
 
 ### RULES FOR FORMATTING (STRICT - DO NOT BREAK THESE)
 

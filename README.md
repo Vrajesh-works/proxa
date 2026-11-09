@@ -171,7 +171,7 @@ Everything personal lives in `profile/config.md`, created during setup from [`pr
 | `Other inboxes to sync` | Extra inboxes Inbox Sync reads, besides your application email |
 | `pdflatex`, `Expected PDF Producer` | Your LaTeX build and how the PDF is verified |
 
-Your answers to application questions live in `profile/answer_bank.md`; your real work projects in `profile/company-projects.md` and `profile/Projects.tex`.
+Your answers to application questions live in `profile/answer_bank.md`; your real work projects in `profile/company-projects.md` and `profile/projects.md`.
 
 ## Project structure
 

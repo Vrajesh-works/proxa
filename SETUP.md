@@ -62,8 +62,8 @@ Confirm company names, titles and dates with the user. The routines never change
 ## Step 6: profile/company-projects.md
 Copy profile/company-projects.example.md. Interview the user about each company: role and team, 1 to 3 real projects, what they personally built, tech, domain, results. Push for specifics they can defend in an interview. Add any "use only when" rule they want, and mirror it in config.md "Resume rules specific to me".
 
-## Step 7: profile/Projects.tex
-Copy profile/Projects.example.tex. Add every personal project the user wants available: title, tech stack, GitHub URL, 3 bullets each. Use their repos and READMEs if they share them, rewritten in first person (never copied).
+## Step 7: profile/projects.md
+Copy profile/projects.example.md. Add every personal project the user wants available: title, tech stack, GitHub URL, 3 bullets each. Use their repos and READMEs if they share them, rewritten in first person (never copied).
 
 ## Step 8: profile/answer_bank.md
 Copy profile/answer_bank.example.md and go through it section by section: contact, work authorization (including questions the routine must never answer on its own), education, experience, preferences, how they heard about the job, voluntary self-identification (always offer "Decline to self-identify"), and other common questions. This file is the only source of application answers, so be thorough.
