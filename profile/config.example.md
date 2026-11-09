@@ -16,7 +16,7 @@ Format: keep every setting as a `- Key: value` line (the dashboard parses them).
 
 ## Accounts and tools
 - Job source: Jobright.ai Jobs list, https://jobright.ai/jobs, using the filters already saved there
-- Outreach Gmail account: alex.example@gmail.com
+- Outreach email account: alex.example@school.edu (Outlook on the web, https://outlook.cloud.microsoft). Use a separate account from the application Email if you can: a free Gmail account gets blocked after a burst of cold emails. Gmail on the web also works.
 - Saved logins: [password manager or browser vault the agent can use]
 - Other inboxes for verification codes: [none, or e.g. a school Outlook inbox]
 - pdflatex: [full path to pdflatex.exe, e.g. C:\Users\<you>\AppData\Local\Programs\MiKTeX\miktex\bin\x64\pdflatex.exe]
@@ -31,7 +31,9 @@ Format: keep every setting as a `- Key: value` line (the dashboard parses them).
 - Review wait per resume: 10 minutes (the routine writes one resume, waits this long for the review, then moves on to the next job)
 - Ask about unknown application questions: No (Yes = the routine queues questions it cannot answer for you to answer in the review chat, instead of Liking the job)
 - Outreach routine schedule: hourly from 8:00 PM, last run 5:00 AM (cron 0 20-23,0-5 * * *)
-- Outreach send time: 8:00 AM the next weekday morning
+- Outreach send time: from 8:00 AM the next weekday morning, one email every 2 minutes (never all at the same minute)
+- Outreach daily cap: 100 emails per send day
+- Outreach emails per job: at least 1, at most 3
 - Inbox sync schedule: every 3 hours from 8:00 AM, last run 11:00 PM, every day (cron 0 8-23/3 * * *); read only, runs even while the outreach routine is paused
 
 ## Job filters

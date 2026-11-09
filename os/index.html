@@ -217,6 +217,8 @@
   .tl-text { color: var(--text-2); font-size: 13px; margin-top: 2px; }
   .tl-link { display: inline-block; font-size: 13px; margin-top: 4px; font-weight: 600; }
   .d-meta .sep + .sep::before { content: "·"; margin-right: 10px; color: var(--text-3); }
+  /* On a phone the meta items wrap; a dot would start the second line, so drop the dots there. */
+  @media (max-width: 480px) { .d-meta { row-gap: 4px; } .d-meta .sep + .sep::before { display: none; } }
 
   details { border-bottom: 1px solid var(--border); }
   summary { padding: 16px 24px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text-2); list-style: none; display: flex; align-items: center; gap: 8px; }
@@ -262,6 +264,24 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2.4s; } }
   .d-sec details.flat { border: 0; margin-top: 14px; }
+
+  /* Your steps (things the candidate did on a job, e.g. took the assessment) */
+  .note.assess { --c: var(--assessment); }
+  .note .assess-btn { margin-top: 10px; }
+  .steps { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+  .steps li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 10px; align-items: center;
+    padding: 8px 6px 8px 10px; border: 1px solid var(--border); border-radius: 10px; }
+  .step-ico { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+    color: var(--offer); background: color-mix(in srgb, var(--offer) 12%, transparent); }
+  .step-ico svg { width: 14px; height: 14px; }
+  .step-text { font-weight: 500; overflow-wrap: anywhere; }
+  .step-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .step-row input { border: 1px solid var(--border-strong); border-radius: 9px; background: var(--surface); color: var(--text); padding: 8px 10px; font: inherit; }
+  .step-row #stepText { flex: 1 1 220px; min-width: 0; }
+  .step-row #stepDate { flex: 0 0 auto; color-scheme: light dark; }
+  @media (max-width: 480px) { .step-row #stepDate { flex: 1 1 140px; } }
+  .step-add .msg { display: block; margin-top: 8px; }
+  .step-add .msg:empty { display: none; }
   .d-sec details.flat summary { padding: 0; }
   .d-sec details.flat .inner.history { margin: 10px 0 0; padding: 0 0 0 20px; white-space: normal; font-size: 13px; color: var(--text-2); }
   .history li + li { margin-top: 4px; }
@@ -416,7 +436,7 @@
 
     <!-- Outreach -->
     <section id="outreach" class="hidden">
-      <div class="page-head"><div><h1>Outreach</h1><p class="lead">Emails the outreach routine scheduled from Gmail. They send at 8:00 AM.</p></div></div>
+      <div class="page-head"><div><h1>Outreach</h1><p class="lead">Emails the outreach routine scheduled from your outreach inbox. They send from 8:00 AM, 2 minutes apart.</p></div></div>
       <div class="card scroll"><table class="table">
         <thead><tr><th>Contact</th><th>Company</th><th>Send time</th><th>Status</th></tr></thead>
         <tbody id="orows"></tbody>
@@ -425,7 +445,7 @@
 
     <!-- Inbox -->
     <section id="inbox" class="hidden">
-      <div class="page-head"><div><h1>Inbox</h1><p class="lead" id="inboxLead">Job emails found in Gmail by the inbox sync routine.</p></div></div>
+      <div class="page-head"><div><h1>Inbox</h1><p class="lead" id="inboxLead">Job emails found in Gmail and Outlook by the inbox sync routine.</p></div></div>
       <div class="card scroll"><table class="table">
         <thead><tr><th>Company</th><th>Email</th><th>Type</th><th>Received</th><th></th></tr></thead>
         <tbody id="irows"></tbody>
@@ -468,6 +488,7 @@ const ICON = {
   chat: '<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
   hand: '<svg viewBox="0 0 24 24"><path d="M12 8v8M8 12h8"/><circle cx="12" cy="12" r="9"/></svg>',
   check: '<svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   archive: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>',
   unarchive: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="m9.5 15 2.5-2.5 2.5 2.5M12 12.5V18"/></svg>',
 };
@@ -485,7 +506,14 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const initials = s => (s || "?").replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "?";
 const badge = (text, color) => `<span class="badge-s" style="color:${color}">${esc(text)}</span>`;
 const resumeOf = j => j.files.find(f => f === DATA.resume_file) || j.files.find(f => f.endsWith("_Resume.pdf")) || j.files.find(f => f === "resume.pdf");
-const jobBadge = j => j.stage ? badge(j.stage, STAGE[j.stage]) : badge(...(STATUS[j.status] || [j.status, "var(--applied)"]));
+// Steps the candidate logged on a job (os/overrides.json "steps").
+const ASSESS_TEXT = "Completed the assessment";
+const STEP_CHIPS = [ASSESS_TEXT, "Phone screen done", "Interview done", "Sent thank-you note", "Followed up with recruiter"];
+const BEFORE_ASSESSMENT = new Set(["", "Applied", "Reached out", "Replied"]);
+const stepsOf = j => j.override.steps || [];
+const assessDone = j => stepsOf(j).some(s => s.kind === "assessment_done");
+const jobBadge = j => j.stage === "Assessment" && assessDone(j) ? badge("Assessment done", STAGE.Assessment)
+  : j.stage ? badge(j.stage, STAGE[j.stage]) : badge(...(STATUS[j.status] || [j.status, "var(--applied)"]));
 
 function parseWhen(s) {
   const m = /(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(s || "");
@@ -563,7 +591,7 @@ function attentionItems() {
     else if (done) continue;
     else if (j.stage === "Offer") items.push({ j, rank: 0, icon: "star", color: "var(--offer)", title: `Offer from ${j.company}`, sub: last ? last.Summary : j.title, when: last && last["Email date"] });
     else if (j.stage === "Interview") items.push({ j, rank: 1, icon: "cal", color: "var(--interview)", title: `Interview with ${j.company}`, sub: last ? last.Summary : j.title, when: last && last["Email date"] });
-    else if (j.stage === "Assessment") items.push({ j, rank: 1, icon: "code", color: "var(--assessment)", title: `${j.company} assessment`, sub: last ? last.Summary : j.title, when: last && last["Email date"] });
+    else if (j.stage === "Assessment" && !assessDone(j)) items.push({ j, rank: 1, icon: "code", color: "var(--assessment)", title: `${j.company} assessment`, sub: last ? last.Summary : j.title, when: last && last["Email date"] });
     else if (j.stage === "Replied") items.push({ j, rank: 2, icon: "chat", color: "var(--replied)", title: `${j.company} replied`, sub: last ? last.Summary : j.title, when: last && last["Email date"] });
   }
   return items.sort((a, b) => a.rank - b.rank || (b.when || "").localeCompare(a.when || ""));
@@ -679,20 +707,21 @@ function renderOutreach() {
 }
 
 function renderInbox() {
-  // Say when Gmail was last checked; warn once it is more than a day old (routine paused or failing).
+  // Say when the inboxes were last checked; warn once it is more than a day old (routine paused or failing).
   const synced = parseWhen(DATA.inbox_synced), stale = !synced || Date.now() - synced > 864e5;
-  $("inboxLead").innerHTML = `Job emails found in Gmail by the inbox sync routine. ` + (synced
+  $("inboxLead").innerHTML = `Job emails found in Gmail and Outlook by the inbox sync routine. ` + (synced
     ? `<span class="${stale ? "stale" : ""}">Last checked ${esc(fmtWhen(DATA.inbox_synced))}${stale ? ". Check that the Inbox Sync routine is running." : "."}</span>`
-    : `<span class="stale">Gmail has not been checked yet.</span>`);
+    : `<span class="stale">The inboxes have not been checked yet.</span>`);
   $("irows").innerHTML = DATA.inbox.length ? DATA.inbox.map(e => {
-    const link = safeHref(e["Gmail link"]);
+    // The column is still named "Gmail link"; Outlook rows hold an Outlook web URL.
+    const link = safeHref(e["Gmail link"]), mail = /^https:\/\/mail\.google\.com\//.test(link) ? "Gmail" : "Outlook";
     return `<tr>
       <td><div class="who"><div class="avatar">${esc(initials(e.Company))}</div><div><div class="t1">${esc(e.Company)}</div><div class="t2">${esc(e.Role)}</div></div></div></td>
       <td style="min-width:260px"><div class="t1">${esc(e.Subject)}</div><div class="t2">${esc(e.Summary)}</div></td>
       <td>${badge(...(TYPE[e.Type] || TYPE.OTHER))}</td>
       <td class="nowrap t2">${fmtWhen(e["Email date"])}</td>
-      <td class="right">${link ? `<a class="btn sm" href="${link}" target="_blank" rel="noopener">${ICON.link}Gmail</a>` : ""}</td></tr>`;
-  }).join("") : `<tr><td colspan="5"><div class="empty"><b>No emails yet</b>The inbox sync routine checks Gmail every few hours and lists every job email here.</div></td></tr>`;
+      <td class="right">${link ? `<a class="btn sm" href="${link}" target="_blank" rel="noopener">${ICON.link}${mail}</a>` : ""}</td></tr>`;
+  }).join("") : `<tr><td colspan="5"><div class="empty"><b>No emails yet</b>The inbox sync routine checks Gmail and Outlook every few hours and lists every job email here.</div></td></tr>`;
 }
 
 /* Job drawer */
@@ -704,6 +733,8 @@ function timeline(j) {
     title: `Email ${c.Status === "SCHEDULED" ? "scheduled" : (c.Status || "").toLowerCase()} to ${c["Contact name"]}`, text: `${c["Contact title"]} · ${c["Contact email"]}` });
   for (const e of j.events) { const [label, color] = TYPE[e.Type] || TYPE.OTHER;
     items.push({ when: e["Email date"], color, title: `${label}: ${e.Subject}`, text: e.Summary, link: safeHref(e["Gmail link"]) }); }
+  // Newest first on the same day: the sort below is stable, so push the latest step first.
+  for (const s of [...stepsOf(j)].reverse()) items.push({ when: s.date, color: s.kind === "assessment_done" ? "var(--assessment)" : "var(--offer)", title: s.text, text: "Your step" });
   return items.sort((a, b) => (b.when || "").localeCompare(a.when || "")).map(i => `
     <div class="tl-item" style="color:${i.color}"><span class="tl-dot"></span><div>
       <div class="tl-when">${fmtWhen(i.when)}</div><div class="tl-title" style="color:var(--text)">${esc(i.title)}</div>
@@ -797,6 +828,66 @@ function reviewPanel(j) {
   return "";
 }
 
+function stepsPanel(j) {
+  const steps = stepsOf(j).map((s, i) => ({ s, i })).sort((a, b) => b.s.date.localeCompare(a.s.date) || b.i - a.i);
+  const pending = j.stage === "Assessment" && !assessDone(j);
+  const chips = STEP_CHIPS.filter(c => c !== ASSESS_TEXT || !(pending || assessDone(j)));
+  return `<div class="d-sec"><h3>Your steps</h3>
+    ${pending ? `<div class="note assess">${ICON.code}<div><b>Assessment waiting</b>
+      <div class="t2">Mark it once you have taken it. It then leaves Needs your attention.</div>
+      <button class="btn primary sm assess-btn" data-step="assess">${ICON.check}I've completed the assessment</button></div></div>` : ""}
+    ${steps.length ? `<ul class="steps">${steps.map(({ s, i }) => `<li><span class="step-ico">${ICON.check}</span>
+      <div><div class="step-text">${esc(s.text)}</div><div class="t3">${fmtWhen(s.date, false)}</div></div>
+      <button class="icon-btn" data-stepdel="${i}" title="Remove" aria-label="Remove step: ${esc(s.text)}">${ICON.x}</button></li>`).join("")}</ul>` : ""}
+    <div class="step-add">
+      <div class="chips">${chips.map(c => `<button type="button" class="chip" data-stepchip="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+      <div class="step-row">
+        <input id="stepText" maxlength="200" placeholder="What did you do?" aria-label="Step">
+        <input id="stepDate" type="date" value="${DATA.today}" max="${DATA.today}" aria-label="Date of the step">
+        <button class="btn" data-step="add">${ICON.plus}Add step</button></div>
+      <span class="msg err" id="stepMsg"></span>
+    </div></div>`;
+}
+
+// Steps are saved as the whole list. A finished assessment also moves an earlier stage to Assessment.
+async function saveSteps(j, steps, extra = {}) {
+  const note = $("oNote") && $("oNote").value, follow = $("oFollow") && $("oFollow").checked;
+  await post("/api/override", { url: j.url, steps, ...extra });
+  drawerDirty = false;
+  await load();
+  // Keep anything typed in Update status but not saved yet.
+  if ($("oNote") && note != null && note !== (j.override.note || "")) { $("oNote").value = note; drawerDirty = true; }
+  if ($("oFollow") && follow != null && follow !== !!j.override.followed_up) { $("oFollow").checked = follow; drawerDirty = true; }
+}
+
+async function stepAction(what) {
+  const j = findJob(openId);
+  if (!j) return;
+  let text = ASSESS_TEXT, date = DATA.today;
+  if (what === "add") {
+    text = $("stepText").value.trim();
+    date = $("stepDate").value || DATA.today;
+    if (!text) { $("stepMsg").textContent = "Type what you did, or pick one above."; $("stepText").focus(); return; }
+  }
+  const kind = text === ASSESS_TEXT ? "assessment_done" : "";
+  const extra = kind && BEFORE_ASSESSMENT.has(j.stage) ? { stage: "Assessment" } : {};
+  try {
+    await saveSteps(j, [...stepsOf(j), { date, text, ...(kind ? { kind } : {}) }], extra);
+  } catch (e) {
+    if ($("stepMsg")) $("stepMsg").textContent = "Could not save: " + e.message;
+  }
+}
+
+async function removeStep(i) {
+  const j = findJob(openId), steps = j ? stepsOf(j) : [];
+  if (!steps[i] || !confirm(`Remove "${steps[i].text}"?`)) return;
+  try {
+    await saveSteps(j, steps.filter((_, k) => k !== i));
+  } catch (e) {
+    if ($("stepMsg")) $("stepMsg").textContent = "Could not remove: " + e.message;
+  }
+}
+
 function openJob(id) {
   const j = findJob(id);
   if (!j) return closeJob(true);
@@ -821,6 +912,7 @@ function openJob(id) {
       </div>
     </div>
     ${reviewPanel(j)}
+    ${review ? "" : stepsPanel(j)}
     ${review ? "" : `<div class="d-sec"><h3>Update status</h3>
       <label class="field"><span>Stage</span><select id="oStage">
         <option value="">Automatic: ${esc(j.auto_stage || (STATUS[j.status] || [j.status])[0])}</option>
@@ -978,6 +1070,10 @@ document.addEventListener("click", e => {
   if (t.closest("[data-stop]")) return;
   const rev = t.closest("[data-review]"); if (rev) return reviewAction(rev.dataset.review, rev);
   const chip = t.closest("[data-chip]"); if (chip) return pickChip(chip);
+  const step = t.closest("[data-step]"); if (step) return stepAction(step.dataset.step);
+  const stepDel = t.closest("[data-stepdel]"); if (stepDel) return removeStep(+stepDel.dataset.stepdel);
+  const stepChip = t.closest("[data-stepchip]");
+  if (stepChip) { $("stepText").value = stepChip.dataset.stepchip; $("stepMsg").textContent = ""; $("stepText").focus(); drawerDirty = true; return; }
   const arch = t.closest("[data-archive]"); if (arch) return toggleArchive(arch.dataset.archive);
   const nav = t.closest("[data-page]"); if (nav) return go(nav.dataset.page);
   const goto = t.closest("[data-goto]"); if (goto) { stageFilter = "all"; renderApps(); return go(goto.dataset.goto); }
@@ -992,7 +1088,10 @@ $("drawer").addEventListener("input", e => {
   if (e.target.dataset.q != null) syncChips(e.target);
 });
 $("scrim").addEventListener("click", () => closeJob());
-document.addEventListener("keydown", e => { if (e.key === "Escape" && openId != null) closeJob(); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && openId != null) closeJob();
+  if (e.key === "Enter" && e.target.id === "stepText") { e.preventDefault(); stepAction("add"); }
+});
 
 const THEME_ICON = {
   dark: '<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',

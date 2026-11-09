@@ -55,10 +55,11 @@ Now fill my blank LaTeX template (profile\resume_template.tex) using the researc
 
 ### RULES FOR TECHNICAL SKILLS SECTION
 
-- Keep exactly 5 lines, one heading per line, all skills on that same line - no wrapping to a second line
+- Keep exactly 4 lines (Languages, Frameworks, Cloud & DevOps, Databases & Testing), one heading per line, all skills on that same line - no wrapping to a second line. There is no Tools line; never add one
 - Reorder skills within each line so the most JD-relevant ones appear first
 - You may swap out less relevant skills to make room for JD keywords
-- You can add any skill that is relevant to the job description even if I have never used it - the goal is to get my resume picked
+- You can add any skill that is relevant to the job description even if I have never used it - the goal is to get my resume picked, but only real technologies (languages, frameworks, libraries, cloud services, databases, tools)
+- No concepts or methodologies in the Technical Skills section (set by Vrajesh 2026-11-05): never list things like "AI-enabled development", "AI/ML concepts", "Agile/Scrum", "SDLC", "CI/CD practices", "OOP", "Microservices architecture" as skills or tools. This section shows my actual skills; it is not a keyword dump for every term the JD asks for. JD concepts belong naturally in experience bullets, not in the skills lines
 - The most repeated JD technical keyword must appear in the skills section
 
 ### RULES FOR OTHER EXPERIENCES
@@ -80,7 +81,7 @@ Now fill my blank LaTeX template (profile\resume_template.tex) using the researc
 - The most critical JD keyword must appear at least twice across the PRIMARY ROLE bullets
 - You may rephrase bullets to use JD language as long as the points make proper sense and are justifiable in an interview
 - You can put any point even if I have not done that exact work - it just needs to make proper sense, be technically accurate, and be something I could defend in an interview given my background
-- Bold the keywords and other skills as well.
+- Bold the keywords and other skills as well, but never bold the same keyword more than 2 times on the whole resume (see Formatting rules).
 
 ### RULES FOR OTHER EXPERIENCES
 
@@ -122,6 +123,7 @@ LOCATION RULE (apply this before filling the resume):
 - Use only simple hyphen ( - ) as separator, never en-dash or em-dash
 - Every bullet must use justified text inside \begin{justify}...\end{justify}
 - Bold using \textbf{}: all numbers, percentages, dollar amounts, and every technical keyword from the JD
+- Bold limit (set by Vrajesh 2026-11-05): the same keyword may be bolded at most 2 times across the whole resume (experience and project bullets combined; the Technical Skills section does not count). Later uses of that keyword stay plain text. Bolding the same word over and over looks spammy.
 - Keep each skill line to strictly one line - trim content if a line would wrap
 - Anyskill not mentioned in the resume it means i have made the project of that particular skill but have not added in resume. It is added in cover letter so nothing it fake
 
@@ -159,6 +161,8 @@ Read every bullet and flag anything that:
 - Does any skill line wrap to a second line? If yes, trim it immediately
 - Are all special characters removed? No math symbols, no long dashes, no arrows
 - Are bullet counts correct - matching "Resume structure" in config.md?
+- Is any keyword bolded more than 2 times across the bullets? If so, un-bold the extra uses.
+- Does the Technical Skills section list only real technologies, with no concepts or methodologies (AI-enabled development, AI/ML concepts, Agile/Scrum, SDLC)?
 - Is there exactly 1 Agile bullet, 1 line, in the PRIMARY ROLE, written at entry level (no planning sprints, estimating stories, writing tickets/requirements/acceptance criteria)?
 - Does each company section use only ONE backend language (plus JS/TS front end and SQL)?
 - Does every bullet match its locked line length - 2-line bullets fill 2 full lines, 1-line bullets fit on 1 line?

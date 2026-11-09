@@ -27,12 +27,12 @@
 \renewcommand{\footrulewidth}{0pt}
 \setlength{\headheight}{0pt}\setlength{\headsep}{0pt} % no empty header gap at top
 
-% Adjust margins: margin = 1in - 0.6in = 0.4in on every side
+% Adjust margins: 0.4in left and right, 0.3in top and bottom
 \addtolength{\oddsidemargin}{-0.6in}
 \addtolength{\evensidemargin}{-0.6in}
 \addtolength{\textwidth}{1.2in}
-\addtolength{\topmargin}{-0.6in}
-\addtolength{\textheight}{1.2in}
+\addtolength{\topmargin}{-0.7in}
+\addtolength{\textheight}{1.4in}
 
 \urlstyle{same}
 
@@ -42,50 +42,55 @@
 
 % Sections formatting
 \titleformat{\section}{
-  \vspace{-4pt}\scshape\raggedright\large
-}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+  \scshape\raggedright\large
+}{}{0em}{}[\color{black}\titlerule]
+\titlespacing*{\section}{0pt}{5pt}{3pt} % space above heading, space below the rule
 
 % Ensure that generate pdf is machine readable/ATS parsable
 \pdfgentounicode=1
 
 %-------------------------
+% Spacing: fixed lengths (no stretch or shrink) so every resume lays out the same.
+% The page is nearly full; change these carefully and recheck that it stays one page.
+\newcommand{\entrygap}{5pt}  % between jobs and between projects
+\newcommand{\bulletgap}{1.5pt} % between bullets
+
+%-------------------------
 % Custom commands
 \newcommand{\resumeItem}[1]{
-  \item\small{
-    {#1 \vspace{-2pt}}
-  }
+  \item\small{#1}
 }
 
 \newcommand{\resumeSubheading}[4]{
-  \vspace{-2pt}\item
+  \item
     \begin{tabular*}{\linewidth}[t]{l@{\extracolsep{\fill}}r}
       \textbf{#1} & #2 \\
       \textit{\small#3} & \textit{\small #4} \\
-    \end{tabular*}\vspace{-7pt}
+    \end{tabular*}\vspace{2pt}
 }
 
 \newcommand{\resumeSubSubheading}[2]{
     \item
     \begin{tabular*}{\linewidth}{l@{\extracolsep{\fill}}r}
       \textit{\small#1} & \textit{\small #2} \\
-    \end{tabular*}\vspace{-7pt}
+    \end{tabular*}\vspace{2pt}
 }
 
 \newcommand{\resumeProjectHeading}[2]{
     \item
     \begin{tabular*}{\linewidth}{l@{\extracolsep{\fill}}r}
       \small#1 & #2 \\
-    \end{tabular*}\vspace{-7pt}
+    \end{tabular*}\vspace{2pt}
 }
 
-\newcommand{\resumeSubItem}[1]{\resumeItem{#1}\vspace{-4pt}}
+\newcommand{\resumeSubItem}[1]{\resumeItem{#1}}
 
 \renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
 
-\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0in, label={}]}
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0in, label={}, topsep=0pt, partopsep=0pt, parsep=0pt, itemsep=\entrygap]}
 \newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
-\newcommand{\resumeItemListStart}{\begin{itemize}}
-\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
+\newcommand{\resumeItemListStart}{\begin{itemize}[topsep=0pt, partopsep=0pt, parsep=0pt, itemsep=\bulletgap]}
+\newcommand{\resumeItemListEnd}{\end{itemize}}
 
 %-------------------------------------------
 %%%%%%  RESUME STARTS HERE  %%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -180,14 +185,12 @@
 
 %-----------PROGRAMMING SKILLS-----------
 \section{technical skills}
- \begin{itemize}[leftmargin=0in, label={}]
+ \begin{itemize}[leftmargin=0in, label={}, topsep=0pt, partopsep=0pt, parsep=0pt]
     \small{\item{
      \textbf{Languages} {:} {}\\
      \textbf{Frameworks} {:} {}\\
      \textbf{Cloud \& DevOps} {:} {}\\
-     \textbf{Databases \& Testing} {:} {}\\
-     \textbf{Tools} {:} {}\\
-
+     \textbf{Databases \& Testing} {:} {}
     }}
  \end{itemize}
 

@@ -70,7 +70,28 @@ STATIC = {
 REVIEW_STATUS = {"PENDING": "REVIEW", "QUESTIONS": "QUESTIONS"}
 # Also shown, but not waiting for the candidate: approved, the routine applies it next run.
 QUEUE_STATUS = {**REVIEW_STATUS, "APPROVED": "APPROVED"}
-OVERRIDE_FIELDS = {"stage", "note", "followed_up", "archived"}
+OVERRIDE_FIELDS = {"stage", "note", "followed_up", "archived", "steps"}
+# Steps the candidate logs on a job ("Completed the assessment", "Phone screen done").
+STEP_KINDS = {"", "assessment_done"}
+MAX_STEPS = 100
+MAX_STEP_TEXT = 200
+
+
+def clean_steps(steps):
+    """Validated copy of a posted steps list, or None when it is malformed."""
+    if not isinstance(steps, list) or len(steps) > MAX_STEPS:
+        return None
+    out = []
+    for step in steps:
+        if not isinstance(step, dict):
+            return None
+        date, text, kind = step.get("date"), step.get("text"), step.get("kind", "")
+        if not isinstance(date, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+            return None
+        if not isinstance(text, str) or not text.strip() or len(text) > MAX_STEP_TEXT or kind not in STEP_KINDS:
+            return None
+        out.append({"date": date, "text": text.strip(), **({"kind": kind} if kind else {})})
+    return out
 # Hard rule 7: never store SSN, bank or payment details.
 SENSITIVE_QUESTION = re.compile(r"social security|\bssn\b|bank account|routing number|credit card|card number", re.I)
 SENSITIVE_ANSWER = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
@@ -724,13 +745,15 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/override":
             url = payload.get("url", "")
             changes = {k: v for k, v in payload.items() if k in OVERRIDE_FIELDS}
-            if not url or ("stage" in changes and changes["stage"] not in STAGES + [""]):
+            if "steps" in changes:
+                changes["steps"] = clean_steps(changes["steps"])
+            if not url or ("stage" in changes and changes["stage"] not in STAGES + [""]) or changes.get("steps", []) is None:
                 self.send_json(400, {"error": "bad override"})
                 return
             with overrides_lock:
                 data = read_overrides()
                 entry = {**data.get(url, {}), **changes}
-                entry = {k: v for k, v in entry.items() if k != "updated_at" and v not in ("", None, False)}
+                entry = {k: v for k, v in entry.items() if k != "updated_at" and v not in ("", None, False, [])}
                 if entry:
                     data[url] = {**entry, "updated_at": datetime.now().isoformat(timespec="seconds")}
                 else:

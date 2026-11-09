@@ -12,13 +12,13 @@ Goal: interview the user, then create every private file so both routines can ru
 - If a private file already exists, show what is there and ask before overwriting it.
 
 ## Step 1: Explain and check tools
-Tell the user in a few lines what JobHunt does (an hourly application routine on Jobright.ai, a nightly Gmail outreach routine, and a local dashboard) and that all their data stays in gitignored files on this machine.
+Tell the user in a few lines what JobHunt does (an hourly application routine on Jobright.ai, a nightly email outreach routine, and a local dashboard) and that all their data stays in gitignored files on this machine.
 Check, and help install what is missing:
 - Python 3 (`python --version`), used by the dashboard and the LinkedIn helper.
 - A LaTeX build with pdflatex (MiKTeX on Windows). Find the full pdflatex path for config.md.
 - pdfinfo (poppler, bundled with MiKTeX or installed separately), used to check the built PDF.
-- Browser access for Claude (a browser tool or extension that can use the user's logged-in Jobright, Gmail and LinkedIn tabs). The routines cannot run without it.
-- Accounts: Jobright.ai with job filters already saved, the Gmail account for outreach, and optionally Apify for contact lookups.
+- Browser access for Claude (a browser tool or extension that can use the user's logged-in Jobright, Gmail, outreach inbox and LinkedIn tabs). The routines cannot run without it.
+- Accounts: Jobright.ai with job filters already saved, an email account for outreach (ideally separate from the application Gmail, for example a school Outlook account), and optionally Apify for contact lookups.
 
 ## Step 2: Resume source
 Ask for their current resume (PDF, DOCX, LaTeX, or pasted text) and their GitHub or portfolio link. Read it fully. Use it to pre-fill answers in the next steps, and confirm anything you inferred.
@@ -26,7 +26,7 @@ Ask for their current resume (PDF, DOCX, LaTeX, or pasted text) and their GitHub
 ## Step 3: profile\config.md
 Copy profile\config.example.md to profile\config.md and fill every section with the user:
 - Identity and contact: full name, first name, home city and state, timezone, email, phone, LinkedIn, GitHub. Resume PDF file name defaults to First_Last_Resume.pdf.
-- Accounts and tools: job source, outreach Gmail, where saved logins live, other inboxes for verification codes, pdflatex path, expected PDF Producer (run pdfinfo on a test build to read it).
+- Accounts and tools: job source, outreach email account, where saved logins live, other inboxes for verification codes, pdflatex path, expected PDF Producer (run pdfinfo on a test build to read it).
 - Schedule and limits: when the application routine runs, cutoff, daily goal, when outreach runs and when emails send. Defaults are in the example.
 - Job filters: what to skip, degree fit, titles to never apply to, and what not to skip for.
 - Identity facts: education summary and work authorization.
@@ -68,7 +68,7 @@ Then start the dashboard (`JobHunt OS.bat` on Windows, or `python os\server.py`)
 Help the user create three scheduled tasks in their Claude app or harness, using the schedules from config.md:
 - Application: "Read <JobHunt root>\prompts\application_routine.md and follow it exactly."
 - Outreach: "Read <JobHunt root>\prompts\outreach_routine.md and follow it exactly."
-- Inbox sync: "Read <JobHunt root>\prompts\inbox_sync_routine.md and follow it exactly." (read-only Gmail check that feeds the dashboard's Inbox; it keeps working while outreach is paused)
+- Inbox sync: "Read <JobHunt root>\prompts\inbox_sync_routine.md and follow it exactly." (read-only Gmail and outreach inbox check that feeds the dashboard's Inbox; it keeps working while outreach is paused)
 Suggest a supervised first run of the application routine so the user can watch one application end to end.
 If the user turned on "Resume review before applying" and wants to review from their phone, and their harness is Aside on Windows, walk them through docs\aside-relay-windows.md (optional).
 

@@ -4,10 +4,12 @@ The outreach routine reads this file before writing every email. Email structure
 
 ## Signature (use exactly, values from config.md)
 
+Use the outreach address (the account the email is sent from), not the application Email, so replies land in the same inbox.
+
 ```
 Best,
 <Full name>
-<Email> | <Phone>
+<Outreach email account address> | <Phone>
 <LinkedIn URL>
 ```
 
