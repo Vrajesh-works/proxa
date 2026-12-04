@@ -60,22 +60,22 @@ In Aside:
 1. Create a Project named **JobHunt** and choose the cloned folder as its folder.
 2. Open Settings > Agents > File permissions and add the JobHunt folder with edit access.
 
-## 5. Install the resume-writer skill
+## 5. Install the resume-writer and resume-bullet-writer skills
 
-Aside loads your own skills from its user skills folder. Copy the skill there:
+Aside loads your own skills from its user skills folder. Copy both skills there (resume-writer builds the resume, resume-bullet-writer structures every bullet):
 
 ```bash
 # macOS
 mkdir -p ~/.aside/u/0/skills/user
-cp -R ~/JobHunt/skills/resume-writer ~/.aside/u/0/skills/user/
+cp -R ~/JobHunt/skills/resume-writer ~/JobHunt/skills/resume-bullet-writer ~/.aside/u/0/skills/user/
 ```
 ```powershell
 # Windows
 New-Item -ItemType Directory -Force "$HOME\.aside\u\0\skills\user" | Out-Null
-Copy-Item -Recurse -Force "$HOME\JobHunt\skills\resume-writer" "$HOME\.aside\u\0\skills\user\"
+Copy-Item -Recurse -Force "$HOME\JobHunt\skills\resume-writer","$HOME\JobHunt\skills\resume-bullet-writer" "$HOME\.aside\u\0\skills\user\"
 ```
 
-`u\0` (or `u/0`) is your first Aside account; if you use more than one, pick the folder of the account you run JobHunt in. To check, start a new chat in the JobHunt project and ask "Which skills do you have?": resume-writer should be listed. Copy the skill again whenever `git pull` changes `skills/resume-writer`.
+`u\0` (or `u/0`) is your first Aside account; if you use more than one, pick the folder of the account you run JobHunt in. To check, start a new chat in the JobHunt project and ask "Which skills do you have?": resume-writer and resume-bullet-writer should both be listed. Copy the skills again whenever `git pull` changes `skills/resume-writer` or `skills/resume-bullet-writer`.
 
 ## 6. Run the setup interview
 
@@ -111,14 +111,14 @@ Good to know:
 In Settings > Routines, choose Run now on JobHunt - Applications and follow it in its chat. Check that:
 - each job site opens signed in, with your saved filters;
 - a job folder appears in `applications/` with `resume.tex` and the PDF;
-- with resume review on, the dashboard shows it under Applications > Needs you;
+- with resume review on, the dashboard shows it on the Needs you page, under To review;
 - after you approve it, the application is submitted and a row appears in `tracker.csv`.
 
 ## 9. Daily use
 
 - **Dashboard:** http://127.0.0.1:8765 (`JobHunt OS.bat` on Windows, `JobHunt OS.command` on macOS). Review resumes (approve, reject, request a change), answer queued questions, follow your pipeline and inbox.
 - **Chat:** in the JobHunt project say "review resumes" to review and answer questions in a conversation (prompts/resume_review.md).
-- **Phone (optional):** reach the dashboard, and optionally the review chat, privately over Tailscale on Windows or macOS: [phone-access.md](phone-access.md).
+- **Phone (required):** the dashboard on your phone, privately over Tailscale on Windows or macOS, is where you review resumes and answer questions while you are away: [phone-access.md](phone-access.md). Set it up before the first run.
 
 ## Updating
 
@@ -136,6 +136,7 @@ Your private files are untouched. Copy `skills/resume-writer` into Aside again i
 | A routine vanished | Its chat was deleted. Create it again from a chat you keep. |
 | A routine stopped running | Its chat is archived: Settings > Archived chats > Unarchive. Or it is paused in Settings > Routines. |
 | "pdflatex not found" | Fix the `pdflatex` path in profile/config.md (step 1 of SETUP.md lists the usual paths). |
-| Resume runs over one page | See the Tips in MEMORY.md; the routine retries up to 3 times, then logs FAILED CHECK. |
+| Resume runs over one page | `python tools/jh.py check-resume "applications/<folder>"` lists every broken rule; the routine fixes and retries up to 3 times, then logs FAILED CHECK. The dashboard's Activity > Health tab shows the most common problems. |
+| A run stopped with BUSY, TAKEN or REFUSED | That is a tools/jh.py gate doing its job (another run is active, the job was already handled, or the job is not approved or already applied). Activity > Health lists each refusal and why. |
 | No alerts | Allow Aside notifications in the operating system settings. |
 | Dashboard does not open | Run `python os/server.py` (Windows) or `python3 os/server.py` (macOS) in the JobHunt folder and read the error. |

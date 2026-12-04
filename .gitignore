@@ -15,18 +15,40 @@
 
 !/prompts/
 !/skills/
+/skills/*.zip
+/skills/resume-bullet-writer/
+/prompts/addons/
+/prompts/*.bak*
+/prompts/muse_lead.md
+/prompts/interview_prep.md
+/prompts/outreach_routine.md.bak*
 # Outreach is a private add-on for now (planned for a later release)
 /prompts/outreach_routine.md
 /skills/cold-email-writer/
 /skills/linkedin-data/
 !/docs/
+!/tools/
+/tools/*.ps1
+/tools/__pycache__/
 
 !/os/
 /os/overrides.json
 /os/changes.json
+/os/prep.json
+/os/push.json
 /os/logs/
 /os/cache/
 /os/__pycache__/
+/os/addons/
+/os/*.bak*
+/os/*.json.bak*
+/os/aside_account.txt
+/os/dashboard_chats.json
+/os/finder_state.json
+/os/leads.json
+/os/post_state.json
+/os/server.log
+/os/*.py.bak*
 
 # profile/: only templates and the generic bullet library
 !/profile/

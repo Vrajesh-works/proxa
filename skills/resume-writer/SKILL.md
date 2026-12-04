@@ -59,8 +59,9 @@ Now fill my blank LaTeX template (profile\resume_template.tex) using the researc
 - Reorder skills within each line so the most JD-relevant ones appear first
 - You may swap out less relevant skills to make room for JD keywords
 - You can add any skill that is relevant to the job description even if I have never used it - the goal is to get my resume picked, but only real technologies (languages, frameworks, libraries, cloud services, databases, tools)
-- No concepts or methodologies in the Technical Skills section (set by Vrajesh 2026-11-05): never list things like "AI-enabled development", "AI/ML concepts", "Agile/Scrum", "SDLC", "CI/CD practices", "OOP", "Microservices architecture" as skills or tools. This section shows my actual skills; it is not a keyword dump for every term the JD asks for. JD concepts belong naturally in experience bullets, not in the skills lines
+- No concepts or methodologies in the Technical Skills section: never list things like "AI-enabled development", "AI/ML concepts", "Agile/Scrum", "SDLC", "CI/CD practices", "OOP", "Microservices architecture" as skills or tools. This section shows my actual skills; it is not a keyword dump for every term the JD asks for. JD concepts belong naturally in experience bullets, not in the skills lines
 - The most repeated JD technical keyword must appear in the skills section
+- AT LEAST 3 SKILLS ON EVERY LINE and a natural list: every line (Languages, Frameworks, Cloud & DevOps, Databases & Testing) has at least 3 items. Do not copy only the JD skills: also add the skills normally required for the role even if the JD does not name them, from my resume sources. Languages: at least 3 (main language + SQL + JavaScript/TypeScript, etc.). Frameworks: at least 3, with React as the default front-end framework plus the job's API/backend frameworks. Cloud & DevOps: always AWS, Git, GitHub plus Docker/CI-CD tools that fit. Databases & Testing: at least 2 databases (e.g. PostgreSQL, MySQL) and at least 1 testing tool. Never list a tool with no basis in the resume sources.
 
 ### RULES FOR OTHER EXPERIENCES
 
@@ -123,7 +124,8 @@ LOCATION RULE (apply this before filling the resume):
 - Use only simple hyphen ( - ) as separator, never en-dash or em-dash
 - Every bullet must use justified text inside \begin{justify}...\end{justify}
 - Bold using \textbf{}: all numbers, percentages, dollar amounts, and every technical keyword from the JD
-- Bold limit (set by Vrajesh 2026-11-05): the same keyword may be bolded at most 2 times across the whole resume (experience and project bullets combined; the Technical Skills section does not count). Later uses of that keyword stay plain text. Bolding the same word over and over looks spammy.
+- MORE HIGHLIGHTED KEYWORDS: every bullet carries 1 or 2 bold important JD keywords (3 only in a rare strongest bullet): technologies, platforms, frameworks, protocols, domain terms the JD stresses, plus a few numbers. SWEET SPOT: 18 to 24 bolded items on the whole resume (never above 25, never below 15), no bullet without at least 1. Headings, titles and skills labels do not count. Never bold filler words. Spread DIFFERENT keywords across bullets so the Bold limit below is still respected.
+- Bold limit: the same keyword may be bolded at most 2 times across the whole resume (experience and project bullets combined; the Technical Skills section does not count). Later uses of that keyword stay plain text. Bolding the same word over and over looks spammy.
 - Keep each skill line to strictly one line - trim content if a line would wrap
 - Anyskill not mentioned in the resume it means i have made the project of that particular skill but have not added in resume. It is added in cover letter so nothing it fake
 
@@ -162,6 +164,8 @@ Read every bullet and flag anything that:
 - Are all special characters removed? No math symbols, no long dashes, no arrows
 - Are bullet counts correct - matching "Resume structure" in config.md?
 - Is any keyword bolded more than 2 times across the bullets? If so, un-bold the extra uses.
+- Does every bullet have 1 or 2 bold JD keywords and does the resume have 18 to 24 bolded items (never above 25)?
+- Does every Technical Skills line have at least 3 items (React as default front-end framework, AWS/Git/GitHub in Cloud & DevOps, at least 2 databases and 1 testing tool)?
 - Does the Technical Skills section list only real technologies, with no concepts or methodologies (AI-enabled development, AI/ML concepts, Agile/Scrum, SDLC)?
 - Is there exactly 1 Agile bullet, 1 line, in the PRIMARY ROLE, written at entry level (no planning sprints, estimating stories, writing tickets/requirements/acceptance criteria)?
 - Does each company section use only ONE backend language (plus JS/TS front end and SQL)?
@@ -180,3 +184,5 @@ OUTPUT: Give me only the final corrected complete .tex file ready to compile. No
 - Produce more than one page
 - Copy text directly from a project readme - always rewrite in first person
 - Write a bullet that is technically impossible or indefensible in an interview
+
+

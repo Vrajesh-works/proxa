@@ -1,5 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#2563eb"/>
-  <text x="256" y="256" dy=".35em" text-anchor="middle" fill="#ffffff"
-    font-family="Segoe UI, system-ui, -apple-system, Roboto, sans-serif" font-size="216" font-weight="800" letter-spacing="-6">JH</text>
+  <title>JobHunt</title>
+  <rect width="512" height="512" rx="112" fill="#ffffff"/>
+  <rect x="1.5" y="1.5" width="509" height="509" rx="110.5" fill="none" stroke="#e3e7ec" stroke-width="3"/>
+  <!-- An arrow flying through a target ring: aiming at the job. -->
+  <g transform="translate(75.5 24) scale(1.45)" fill="#4338ca">
+    <polygon points="38,82 122,125 122,200 38,240 70,160"/>
+    <ellipse cx="155" cy="160" rx="15" ry="94" fill="none" stroke="#4338ca" stroke-width="12"/>
+    <polygon points="146,134 211,160 146,186"/>
+    <path d="M155 66A15 94 0 0 0 155 254" fill="none" stroke="#4338ca" stroke-width="12"/>
+  </g>
 </svg>

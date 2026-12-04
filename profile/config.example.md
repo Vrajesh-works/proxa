@@ -16,7 +16,7 @@ Format: keep every setting as a `- Key: value` line (the dashboard parses them).
 
 ## Job sources
 The application routine uses every site in "Job sources", in that order. Sign in to each one in the Aside browser first. Set the search filters you want on the site itself and paste the resulting search URL below; the routine never changes your filters.
-Supported: Jobright, LinkedIn, Indeed, Glassdoor, Wellfound, Handshake, Other. Delete the search lines of sites you do not use.
+Supported: Jobright, LinkedIn, Indeed, Glassdoor, Wellfound, Handshake, JobSpy, Other. Delete the search lines of sites you do not use.
 - Job sources: Jobright, LinkedIn
 - Jobright search: https://jobright.ai/jobs (uses the job preferences saved in your Jobright account)
 - LinkedIn search: https://www.linkedin.com/jobs/search/?keywords=software%20engineer&location=United%20States&f_TPR=r86400
@@ -24,6 +24,7 @@ Supported: Jobright, LinkedIn, Indeed, Glassdoor, Wellfound, Handshake, Other. D
 - Glassdoor search: [Glassdoor Jobs search URL with your filters]
 - Wellfound search: https://wellfound.com/jobs (uses the job preferences saved in your Wellfound profile)
 - Handshake search: [Jobs search URL from your school's Handshake, with your filters]
+- JobSpy search: [optional, needs the free JobSpy MCP (SETUP.md Step 3). The search_jobs tool, not a website. e.g. Terms: "new grad software engineer", "junior backend developer"; location United States; hours_old 36; sites linkedin, indeed; results_wanted 15 per term]
 - Other job sites: [none, or "Site name: search URL", separated by semicolons]
 
 ## Accounts and tools
@@ -48,6 +49,9 @@ Supported: Jobright, LinkedIn, Indeed, Glassdoor, Wellfound, Handshake, Other. D
 - Degree fit: [your degrees and graduation dates]. Skip roles requiring a graduation year or degree that does not fit.
 - Never apply to: [role titles to always skip]
 - Do not skip for: [e.g. "no sponsorship", if that does not affect you]
+- Finder max years: 3 (the most years of experience you can show; the Leads Refresh button drops jobs and posts that ask for more)
+- Post categories: Engineering, Frontend, Backend, DevOps (the public board jobboardpage.com groups LinkedIn hiring posts by these role categories; Refresh reads them with your "Finder roles", "Finder exclude titles", "Finder location" and "Finder skip companies"; others: AI/ML, Data, QA, Security, Design, Product, Marketing, Sales, Support, Finance, Legal, Recruiting, Healthcare, Operations, Executive, Other)
+- Post max age hours: 72 (only posts newer than this)
 
 ## Identity facts (quick reference; full answers in answer_bank.md)
 - Education: [degree, school, graduation or expected date]
@@ -66,6 +70,20 @@ Experience in resume order. Bullet counts are locked.
 
 ## Resume rules specific to me
 - [Optional extra rules, e.g. which company project to use by default and when to use another one]
+
+## Resume checks
+Read by `python tools/jh.py check-resume` (the gate before a resume goes to review). Each line turns on one check; delete a line or write Off to turn it off. Lists use ";" between items. Add a "Line pattern" column to the Resume structure table (for example 2,2,1) to also check how many lines each bullet takes.
+- Banned resume words: [words or phrases never allowed in a bullet, e.g. so; 99.9%]
+- Job titles that may change: [Company (must end with "Intern")], or None
+- Max uses of one opening word: 3
+- First bullets of the first two jobs start differently: Yes
+- Joined opening verbs: Not allowed
+- Max bold uses of one keyword: 2
+- Bold keywords per bullet: 1-3
+- Min items per skills line: 3
+- Version numbers in skills: Not allowed
+- One backend language per job: Yes
+- One-line bullet min fill: 0.80
 
 ## Application form reminders
 - [Personal form pitfalls, e.g. school dropdowns with similar names, clearing an autofilled current company]

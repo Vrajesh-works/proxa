@@ -17,8 +17,8 @@ Columns: Synced at | Email date | From | Subject | Company | Role | Job URL | Ty
 - In every inbox, read emails received since the start time. Use each inbox's search with a date filter (Gmail: after:YYYY/MM/DD; Outlook: received:>=YYYY-MM-DD; other mail: its own date filter), not by scrolling the whole inbox.
 - Keep only emails about a job in tracker.csv, or from someone at one of those companies: application confirmations, rejections, assessments or coding tests, interview or scheduling requests, offers, and replies to emails the candidate sent. Ignore job alerts, newsletters and marketing.
 - Skip any email whose link is already in inbox.csv.
-- Type (exactly one): CONFIRMATION, REJECTION, ASSESSMENT, INTERVIEW, OFFER, OUTREACH_REPLY (a person's reply to an email the candidate sent about a job), OTHER.
-- Company and Role: match tracker.csv. Job URL: the tracker.csv URL when the email clearly matches one job; leave blank if unsure.
+- Type (exactly one): CONFIRMATION, REJECTION, ASSESSMENT, INTERVIEW, OFFER, OTHER.
+- Company and Role: match tracker.csv. Job URL: the tracker.csv URL of the ONE job the email is about. Match by the exact job title, location and any requisition or job number in the subject or body (the number often appears in the job URL). When a company has several tracker rows (a large employer with many openings), never log a rejection, assessment or interview without the Job URL of the specific job it names, and write that job's exact title in Role. If the email names no job (for example "Your IBM Application Status"), open the email text and the link inside it to find the job; leave the URL blank only when the email truly does not say which job, and then say so in the Summary and never describe it as a rejection for the whole company.
 - Email date: YYYY-MM-DD HH:MM in the config.md timezone. Summary: one plain sentence (what they said and any next step or deadline). Gmail link (the column keeps this name for every inbox): the email's own URL, https://mail.google.com/... for Gmail, or the address bar URL of the open email in other web mail.
 - A bounce or "undeliverable" notice for an email the candidate sent about a job: Type OTHER, Summary names the address and says it was not delivered.
 - Append one row per email (keep CSV quoting, hard rule 9). Never change any email.
@@ -28,4 +28,4 @@ Columns: Synced at | Email date | From | Subject | Company | Role | Job URL | Ty
 Write inbox_state.json as {"last_sync": "<the time this run's sync started, YYYY-MM-DD HH:MM>"}. Write it even when no new emails were found, so the dashboard shows when the inboxes were last checked.
 
 ## END
-Short summary: new emails by type, listing every INTERVIEW, ASSESSMENT, OFFER and OUTREACH_REPLY (company, one line). Send a notification only for an INTERVIEW, ASSESSMENT, OFFER or OUTREACH_REPLY: "<Type>: <Company> - <summary>".
+Short summary: new emails by type, listing every INTERVIEW, ASSESSMENT and OFFER (company, one line). Send a notification only for an INTERVIEW, ASSESSMENT or OFFER: "<Type>: <Company> - <summary>".

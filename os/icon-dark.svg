@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>JobHunt</title>
+  <rect width="512" height="512" rx="112" fill="#1a1a18"/>
+  <rect x="1.5" y="1.5" width="509" height="509" rx="110.5" fill="none" stroke="#2c2c29" stroke-width="3"/>
+  <!-- An arrow flying through a target ring: aiming at the job. -->
+  <g transform="translate(-17.9 -96) scale(2.2)" fill="#5cc4b8">
+    <polygon points="38,82 122,125 122,200 38,240 70,160"/>
+    <ellipse cx="155" cy="160" rx="15" ry="94" fill="none" stroke="#5cc4b8" stroke-width="12"/>
+    <polygon points="146,134 211,160 146,186"/>
+    <path d="M155 66A15 94 0 0 0 155 254" fill="none" stroke="#5cc4b8" stroke-width="12"/>
+  </g>
+</svg>

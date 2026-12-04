@@ -1,24 +1,21 @@
-# Phone access (optional)
+# Phone access (required setup)
 
-Use JobHunt from your phone, privately, while the routines keep running on your computer:
+Use JobHunt from your phone, privately, while the routines keep running on your computer. The dashboard on your phone lets you review resumes (approve, reject, request a change), answer queued questions, follow your pipeline and inbox, and chat with the Aside agent from its Aside page.
 
-- **Dashboard on your phone:** review resumes (approve, reject, request a change), answer queued questions, and follow your pipeline and inbox. Most people only need this part.
-- **Review chat on your phone** (extra): talk to the Aside agent from your phone, for example "review resumes", through [aside-relay](https://github.com/mym0404/aside-relay).
+**This setup is required.** With resume review on, the routine writes a resume and then needs your decision, and unknown application questions wait for your answer. You will usually be away from the computer when that happens, so the dashboard on your phone is how the system reaches you. It takes about ten minutes, once. Do the parts below in order and stop when you can open the dashboard on your phone.
 
-Both stay private with [Tailscale](https://tailscale.com): your phone and computer join your own private network (a "tailnet"), and `tailscale serve` gives each page an HTTPS address only your devices can open. Nothing is exposed to the internet.
+It stays private with [Tailscale](https://tailscale.com): your phone and computer join your own private network (a "tailnet"), and `tailscale serve` gives the dashboard an HTTPS address only your devices can open. Nothing is exposed to the internet.
 
 ```mermaid
 flowchart LR
   phone["Your phone<br/>Tailscale app"]
   subgraph pc["Your computer"]
-    ts["Tailscale serve<br/>https://your-pc.your-tailnet.ts.net"]
+    ts["Tailscale serve<br/>https://your-pc.your-tailnet.ts.net:8443"]
     dash["JobHunt OS dashboard<br/>127.0.0.1:8765"]
-    relay["aside-relay (optional)<br/>127.0.0.1:8799"]
     aside["Aside"]
   end
   phone -- "private tailnet (encrypted)" --> ts
-  ts -- ":8443" --> dash
-  ts -- ":443" --> relay --> aside
+  ts --> dash --> aside
 ```
 
 ## 1. Install Tailscale
@@ -42,7 +39,7 @@ alias tailscale=/Applications/Tailscale.app/Contents/MacOS/Tailscale
 
 The dashboard must be running on the computer (`JobHunt OS.bat` on Windows, `JobHunt OS.command` on macOS, or started at login as SETUP.md step 12 describes).
 
-1. Share it on your tailnet, on port 8443 (this leaves 443 free for the review chat). Same command on Windows and macOS:
+1. Share it on your tailnet, on port 8443. Same command on Windows and macOS:
    ```bash
    tailscale serve --bg --https=8443 http://127.0.0.1:8765
    tailscale serve status
@@ -62,49 +59,11 @@ tailscale serve --https=8443 off
 
 > **Never use Funnel** (`tailscale funnel`) for the dashboard. Funnel puts a page on the public internet, and the dashboard has no login of its own. Serve keeps it inside your tailnet. The dashboard also only answers to `127.0.0.1`, `localhost` and your `*.ts.net` name.
 
-## 3. Review chat on your phone (optional)
+## 3. Aside chat on your phone
 
-[aside-relay](https://github.com/mym0404/aside-relay) is a small web app that lets your phone chat with the Aside app on your computer. Use it if you want to review resumes or answer questions in a conversation instead of the dashboard.
+The dashboard's Aside page talks to the Aside app on your computer through its CLI, so no extra software is needed. Open it from the phone, start or continue a chat in your JobHunt project and say "review resumes". The agent follows prompts/resume_review.md: it shows each resume PDF, and you approve, ask for changes, or reject. It also asks you the queued application questions.
 
-### macOS
-
-aside-relay is built for macOS, so it runs as is. Requirements: Python 3.11+, Node.js 22 or newer, Git, and the Aside CLI signed in to the same account as the Aside app (`brew install python@3.13 node@24`).
-
-```bash
-# Check that Aside and its CLI are ready
-open -a Aside
-~/.local/bin/aside account list
-
-# Install
-mkdir -p ~/projects && cd ~/projects
-git clone https://github.com/mym0404/aside-relay.git
-cd aside-relay
-python3.13 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-npm ci && npm run build
-
-# Configure (writes ~/.aside-relay/env), then try it at http://127.0.0.1:8799
-.venv/bin/python scripts/setup.py --yes
-.venv/bin/python server.py          # Ctrl-C to stop once it works
-
-# Start it at login (launchd)
-.venv/bin/python scripts/setup.py --install-service
-
-# Share it on your tailnet (port 443) and copy the access token
-tailscale serve --bg --https=443 http://127.0.0.1:8799
-tailscale serve status
-pbcopy < ~/.aside-relay/token
-```
-
-On your phone, open the `https://...ts.net` address from `serve status`, go to Settings > Access token, paste the token, and press Connect. Then add it to your home screen as in section 2. The aside-relay README has every option and troubleshooting step.
-
-### Windows
-
-Upstream aside-relay targets macOS; a small patch in this repo makes it run on Windows. Follow [aside-relay-windows.md](aside-relay-windows.md): install with the patch, configure, share it with `tailscale serve --bg 8799`, and start it at login with Task Scheduler.
-
-### Use it
-
-In the relay, start a chat in your JobHunt project and say "review resumes". The agent follows prompts/resume_review.md: it shows each resume PDF, and you approve, ask for changes, or reject. It also asks you the queued application questions.
+If you use more than one Aside profile, put the one the CLI should use on the first line of `os/aside_account.txt` (for example `u0:<profile-id>`). With no file the CLI picks its default.
 
 ## Troubleshooting
 
@@ -115,6 +74,6 @@ In the relay, start a chat in your JobHunt project and say "review resumes". The
 | The page opens but says it cannot reach JobHunt OS | The dashboard is not running on the computer: start it, then reload. |
 | Resume images do not show on the phone | Install poppler (`pdftoppm`); on Windows check the pdflatex path in profile/config.md. |
 | The dashboard answers `{"error": "forbidden"}` | You opened it by the computer's Tailscale IP (100.x.x.x). Use the `https://...ts.net:8443` name from `tailscale serve status`. |
-| The address shows the review chat instead of the dashboard | You left out `:8443`; the plain address (port 443) is the relay. |
+| The Aside page says Aside is not running | Open the Aside app on the computer, then refresh. |
 | Nothing works after the computer slept | The computer must be awake with Tailscale running; the phone cannot wake it. |
-| Stop all phone access | `tailscale serve --https=8443 off` and `tailscale serve --https=443 off` (avoid `tailscale serve reset`, which also clears anything else you share). |
+| Stop all phone access | `tailscale serve --https=8443 off` (avoid `tailscale serve reset`, which also clears anything else you share). |

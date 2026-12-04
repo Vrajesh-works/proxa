@@ -22,7 +22,9 @@ Detect the operating system, then check each tool and help install what is missi
 | Python 3.10+ | dashboard | `python --version`. Install: `winget install -e --id Python.Python.3.12` | `python3 --version`. Install: `brew install python` |
 | pdflatex | building each resume | MiKTeX: `winget install -e --id MiKTeX.MiKTeX`, then open MiKTeX Console once, run Check for updates, and set "Install missing packages on-the-fly" to Always. Usual path: `C:\Users\<you>\AppData\Local\Programs\MiKTeX\miktex\bin\x64\pdflatex.exe` | MacTeX: `brew install --cask mactex-no-gui`, then open a new Terminal. Path: `/Library/TeX/texbin/pdflatex` |
 | pdfinfo, pdftoppm | PDF checks, phone previews | included with MiKTeX, next to pdflatex | `brew install poppler` |
+| Tailscale (required) | phone access to the dashboard (Step 12) | `winget install -e --id Tailscale.Tailscale`, then sign in | Mac App Store or https://tailscale.com/download, then sign in |
 | Git | updates (`git pull`) | `winget install -e --id Git.Git` | `xcode-select --install` |
+| uv (optional) | runs the free JobSpy job-search tool (Step 3) | `winget install -e --id astral-sh.uv`, then open a new PowerShell. Check: `uvx --version` | `brew install uv`. Check: `uvx --version` |
 | Claude Code CLI (optional) | the dashboard's "Request change" button | `irm https://claude.ai/install.ps1 \| iex`, then run `claude` once to sign in | `curl -fsSL https://claude.ai/install.sh \| bash`, then run `claude` once to sign in |
 
 On macOS without Homebrew, install it first from https://brew.sh.
@@ -31,7 +33,7 @@ On macOS without Homebrew, install it first from https://brew.sh.
 Ask for their current resume (PDF, DOCX, LaTeX, or pasted text) and their GitHub or portfolio link. Read it fully. Use it to pre-fill answers in the next steps, and confirm anything you inferred.
 
 ## Step 3: Job sources
-Ask which job sites the routine should use. They can pick more than one (with the question tool, ask in two multi-select questions: Jobright, LinkedIn, Indeed, Glassdoor; then Wellfound, Handshake, Other). Then ask their order of preference: the routine works through the sites in that order. Suggest starting with two or three.
+Ask which job sites the routine should use. They can pick more than one (with the question tool, ask in two multi-select questions: Jobright, LinkedIn, Indeed, Glassdoor; then Wellfound, Handshake, JobSpy, Other). Then ask their order of preference: the routine works through the sites in that order. Suggest starting with two or three.
 For each picked site, in the Aside browser:
 1. Open the site and confirm the user is signed in (sign in and save the login in Aside Password Manager if not).
 2. Set up the search on the site itself, with the user deciding every filter:
@@ -43,6 +45,13 @@ For each picked site, in the Aside browser:
    - Handshake: sign in with the school account, open Jobs, set filters. Copy the URL.
    - Other: the site's name and its search URL with filters.
 3. Write the "Job sources" section of config.md: the list in the user's order and one "<Site> search" line per site. Delete the lines of unused sites.
+
+JobSpy (optional, free, no account): offer it as one more source next to the sites above. It is an MCP tool, not a website: it searches LinkedIn and Indeed (Glassdoor and ZipRecruiter often fail without a proxy) and returns jobs with their descriptions, so the routine needs no browser for it. To add it:
+1. Check `uvx --version` (uv is in Step 1). If it is missing, install uv first.
+2. In the Aside app, open Settings, then MCP servers, and add a stdio server named `JobSpy` with command `uvx` and arguments `mcp-jobspy@latest`. On Windows give the full path of uvx.exe if Aside cannot find it (usually `C:\Users\<you>\.local\bin\uvx.exe`). If uvx picks an unsupported Python, add `--python <path to Python 3.10 to 3.13>` before `mcp-jobspy@latest`. Do not edit Aside's settings file yourself: ask the user to add it.
+3. Ask the user to start a new Aside chat in the JobHunt project, then confirm the tools `search_jobs` and `get_job_details` are listed. If they are not, the routine's JobSpy subagent replies "JobSpy tools unavailable" and skips it.
+4. Ask for their search terms (for example "new grad software engineer"), the location, how recent (hours_old, such as 36), and which boards. Write them on a "JobSpy search" line in config.md and add JobSpy to "Job sources".
+Boards can rate-limit. When a board returns an error, the routine moves on to the next term or source.
 
 ## Step 4: profile/config.md
 Copy profile/config.example.md to profile/config.md (keep the Job sources from Step 3) and fill every other section with the user:
@@ -74,11 +83,12 @@ Create these with header rows only (exact headers, UTF-8, no BOM):
 - tracker.csv: `Run time,Company,Title,URL,Posted,Match score,Status,Fit summary,Edits made,Resume PDF,Notes`
 - inbox.csv: `Synced at,Email date,From,Subject,Company,Role,Job URL,Type,Summary,Gmail link`
 - MEMORY.md: copy of MEMORY.example.md
+- memory/sites/general.md: the "General form notes" example at the end of MEMORY.example.md (the routines add one file per job site as they learn its forms)
 - Empty folders: applications/, jds/
 Do not create inbox_state.json or os/overrides.json; the routines and the dashboard create them.
 
-## Step 10: resume-writer skill
-Confirm Aside lists the resume-writer skill (docs/aside-setup.md step 5). If it does not, copy skills/resume-writer into Aside's user skills folder as that step shows, and check again in a new chat.
+## Step 10: resume-writer and resume-bullet-writer skills
+Confirm Aside lists the resume-writer and resume-bullet-writer skills (docs/aside-setup.md step 5). If either is missing, copy skills/resume-writer and skills/resume-bullet-writer into Aside's user skills folder as that step shows, and check again in a new chat.
 
 ## Step 11: Test build
 Build a test resume to prove the toolchain works: fill profile/resume_template.tex's empty bullets with placeholder text in a scratch copy outside the repo, compile it with the configured pdflatex and the -jobname from config.md, and confirm one page with pdfinfo. Write the Producer that pdfinfo shows into "Expected PDF Producer" in config.md, and confirm Author is empty. Delete the scratch copy.
@@ -105,13 +115,15 @@ Offer to start it at login, so the dashboard is always there:
   ```
   If the JobHunt folder is inside Documents, Desktop or Downloads, macOS may block the background server from reading it; suggest keeping it directly in the home folder.
 
+Phone access is required, not optional. The routines ask for resume reviews and answers while the user is away from the computer, and the dashboard on their phone is how they respond. Follow docs/phone-access.md with the user step by step: install Tailscale on the computer and the phone with the same account, enable MagicDNS and HTTPS Certificates, run `tailscale serve --bg --https=8443 http://127.0.0.1:8765`, open the printed `https://...ts.net:8443` address on the phone and add it to the home screen. Do not move on until the user has opened the dashboard on their phone and sees it. Never use `tailscale funnel` (it is public).
+
 ## Step 13: Schedule the routines
 Help the user create the two routines in Aside exactly as docs/aside-setup.md step 7 describes (this chat's project, the schedules from config.md, short prompts that point to the files):
 - Applications: "Read <JobHunt root>/prompts/application_routine.md and follow it exactly."
-- Inbox sync: "Read <JobHunt root>/prompts/inbox_sync_routine.md and follow it exactly." (read only; feeds the dashboard's Inbox)
+- Inbox sync: "Read <JobHunt root>/prompts/inbox_sync_routine.md and follow it exactly." (read only; feeds each job's timeline and Needs you)
 Remind them that routines belong to the chat that created them: never delete that chat.
 Suggest a supervised first run of the application routine (Run now) so the user can watch one application end to end.
-If the user turned on "Resume review before applying" and wants to review from their phone, see the phone section of docs/aside-setup.md (optional).
+Resume review is meant to happen from the phone: the dashboard on the phone (Step 12) is where the user approves, rejects or changes each resume and answers questions.
 
 ## Step 14: Wrap up
 Run `git status` and confirm no private file shows up (only shared files may appear). List anything left as [ ] and which file it is in. Remind the user that new questions from runs appear in the dashboard (Applications > Needs you) and in the run summaries, and that answers go into answer_bank.md.

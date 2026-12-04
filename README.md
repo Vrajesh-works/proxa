@@ -10,7 +10,12 @@ It finds matching jobs on the sites you choose, writes a tailored one-page LaTeX
 ![Runs in Aside](https://img.shields.io/badge/runs%20in-Aside%20browser-6e56cf)
 ![Python](https://img.shields.io/badge/python-3.10%2B%20(stdlib%20only)-3776ab)
 
-![JobHunt OS dashboard (demo data)](docs/dashboard.png)
+<table>
+<tr>
+<td width="72%"><img src="docs/dashboard-desktop.png" alt="JobHunt OS on a computer (demo data)"></td>
+<td width="28%"><img src="docs/dashboard-mobile.png" alt="JobHunt OS on a phone (demo data)"></td>
+</tr>
+</table>
 
 </div>
 
@@ -19,6 +24,7 @@ It finds matching jobs on the sites you choose, writes a tailored one-page LaTeX
 - [What it does](#what-it-does)
 - [How it works](#how-it-works)
 - [Built for Aside](#built-for-aside)
+- [Phone access (required)](#phone-access-required)
 - [Supported job sites](#supported-job-sites)
 - [Requirements](#requirements)
 - [Quick start](#quick-start)
@@ -43,13 +49,15 @@ It finds matching jobs on the sites you choose, writes a tailored one-page LaTeX
 | **Never guesses** | A question it cannot answer from your answer bank is queued for you. Your answer is saved for future forms, and the job is applied on the next run. |
 | **Lets you review first** (optional) | With resume review on, every resume waits for your approve, reject or "change this" before it is submitted, from the dashboard or a chat, even from your phone. |
 | **Tracks responses** | A read-only inbox routine logs confirmations, assessments, interviews, offers and rejections from your inboxes, and moves each job along your pipeline. |
-| **Shows it all in one place** | JobHunt OS, a local dashboard: today's progress, what needs you, the pipeline, every application with its resume, and your job inbox. Light and dark mode, phone layout. |
+| **Finds leads for you** | The Leads page lists fresh jobs from public employer feeds and LinkedIn hiring posts, filtered by your config. Add any lead to the apply queue in one tap, and copy a short LinkedIn note to send yourself. |
+| **Shows it all in one place** | JobHunt OS, a local dashboard with five pages: Home (today's progress), Needs you, Leads, Applications (every job with its resume) and Aside. Light and dark mode, and a phone layout you reach over Tailscale. |
 
 ## How it works
 
 ```mermaid
 flowchart LR
   you((You))
+  phone["Your phone<br/>Tailscale app<br/>(required)"]
 
   subgraph aside["Aside browser on your computer"]
     apply["Applications routine<br/>hourly on weekdays"]
@@ -59,15 +67,22 @@ flowchart LR
 
   sites["Job sites<br/>Jobright, LinkedIn, Indeed,<br/>Glassdoor, Wellfound, Handshake"]
   forms["Employer applications<br/>Workday, Greenhouse, Lever ..."]
-  mail["Your inboxes<br/>Gmail, Outlook"]
+  mail["Your inbox<br/>Gmail, Outlook"]
+  feeds["Public employer feeds<br/>and LinkedIn hiring posts"]
 
   subgraph folder["JobHunt folder (your private files)"]
     profile["profile/<br/>config, resume template,<br/>projects, answer bank"]
     apps["applications/<br/>JD, research, resume.tex,<br/>PDF, review.md"]
-    logs["tracker.csv<br/>inbox.csv"]
+    logs["tracker.csv<br/>inbox.csv<br/>runs.jsonl"]
+    leads["Leads<br/>fresh jobs, LinkedIn notes,<br/>LinkedIn posts"]
   end
 
-  dash["JobHunt OS dashboard<br/>127.0.0.1:8765"]
+  subgraph dashboard["JobHunt OS on your computer, 127.0.0.1:8765"]
+    pages["Home, Needs you, Leads,<br/>Applications, Aside"]
+    addons["os/addons/<br/>optional private pages"]
+  end
+
+  ts["Tailscale serve<br/>https://your-pc.ts.net:8443<br/>private tailnet only"]
 
   profile --> apply
   apply -- "find and filter" --> sites
@@ -76,12 +91,16 @@ flowchart LR
   apply -- "log" --> logs
   inbox -- "read" --> mail
   inbox -- "log" --> logs
-  apps --> dash
-  logs --> dash
-  you -- "approve, change, answer" --> dash
-  dash -- "review.md, answer bank" --> apps
+  feeds -- "Refresh" --> leads
+  apps --> pages
+  logs --> pages
+  leads --> pages
+  addons -. "loaded if present" .-> pages
+  pages --> ts --> phone
+  phone --> you
+  you -- "approve, change, answer, add to queue" --> pages
+  pages -- "review.md, answer bank, apply queue" --> apps
 ```
-
 **One job, start to finish**
 
 1. **Find.** The Applications routine opens your first job site with your saved filters, reads each job description, and applies your job filters (seniority, degree fit, titles to never apply to).
@@ -102,9 +121,23 @@ JobHunt is a set of plain-text instructions (prompts, a skill, rules) plus a sma
 | Tailored resumes | The resume-writer skill, installed as an Aside user skill |
 | Run on a schedule | Two Aside Routines (the free plan allows 3) |
 | Tell you when something needs you | Aside notifications |
-| Phone access (optional) | Dashboard over Tailscale; review chat through [aside-relay](https://github.com/mym0404/aside-relay) ([guide](docs/phone-access.md)) |
+| Phone access (required) | The dashboard over Tailscale ([guide](docs/phone-access.md)) |
 
 Full walkthrough: **[docs/aside-setup.md](docs/aside-setup.md)**.
+
+## Phone access (required)
+
+The routines run on your computer, but the decisions are yours: approve or change a resume, answer a question the routine must never guess, finish a job it saved for you. Those moments come while you are away from the desk, so the dashboard on your phone is part of the system, not an extra. Set it up once, before the first run:
+
+1. Install [Tailscale](https://tailscale.com/download) on the computer and the Tailscale app on your phone, signed in to the same account.
+2. In the Tailscale admin console, turn on **MagicDNS** and **HTTPS Certificates**.
+3. On the computer, share the dashboard on your private network:
+   ```bash
+   tailscale serve --bg --https=8443 http://127.0.0.1:8765
+   ```
+4. Open the `https://your-pc.your-tailnet.ts.net:8443` address it prints on your phone and add it to your home screen.
+
+Only your own devices can open that address; nothing is exposed to the internet (never use `tailscale funnel`). Full guide with macOS notes and troubleshooting: **[docs/phone-access.md](docs/phone-access.md)**.
 
 ## Supported job sites
 
@@ -132,6 +165,7 @@ The same job posted on two sites is applied to once. The routine never messages 
 | LaTeX with `pdflatex` | [MiKTeX](https://miktex.org): `winget install -e --id MiKTeX.MiKTeX` | [MacTeX](https://tug.org/mactex/): `brew install --cask mactex-no-gui` |
 | `pdfinfo` / `pdftoppm` | included with MiKTeX | `brew install poppler` |
 | Git | `winget install -e --id Git.Git` | `xcode-select --install` |
+| [Tailscale](https://tailscale.com/download) (required, on the computer and the phone) | `winget install -e --id Tailscale.Tailscale` | Mac App Store or the standalone app |
 | [Claude Code](https://claude.com/claude-code) CLI (optional, for "Request change" in the dashboard) | `irm https://claude.ai/install.ps1 \| iex` | `curl -fsSL https://claude.ai/install.sh \| bash` |
 
 You also need an account on each job site you pick, and an email inbox for applications.
@@ -147,13 +181,14 @@ You also need an account on each job site you pick, and an email inbox for appli
 4. **Run setup.** In a chat in that project, say: *"Read SETUP.md and follow it."* The agent checks your tools, asks which job sites to use, reads your resume, interviews you, and creates your private files.
 5. **Schedule the two routines** from that chat and watch the first run ([steps 7 and 8](docs/aside-setup.md#7-create-the-two-routines)).
 6. **Open the dashboard:** `JobHunt OS.bat` (Windows) or `JobHunt OS.command` (macOS), at http://127.0.0.1:8765.
+7. **Set up phone access (required).** Install Tailscale on the computer and the phone, run `tailscale serve --bg --https=8443 http://127.0.0.1:8765`, and open the printed address on your phone ([guide](docs/phone-access.md)). Resume reviews and questions reach you there.
 
 ## Daily workflow
 
 - **Morning:** open the dashboard. *Needs you* lists resumes to review, questions to answer, and jobs saved for you to finish by hand (CAPTCHAs, assessments, questions the routine must never answer).
 - **During the day:** the Applications routine runs every hour until your daily goal or cutoff. With resume review on, each resume notifies you and waits a few minutes for your decision before moving on.
 - **Anytime:** Inbox Sync logs replies, and the pipeline updates on its own. Mark interviews, add notes, or log your own steps (for example "completed the assessment") on any job.
-- **From your phone** (optional): put the dashboard on your home screen over Tailscale, on Windows or macOS ([docs/phone-access.md](docs/phone-access.md)).
+- **From your phone:** the dashboard on your home screen, over Tailscale ([docs/phone-access.md](docs/phone-access.md)). Approve resumes, answer questions and follow the pipeline wherever you are.
 
 ## Configuration
 
@@ -182,11 +217,14 @@ JobHunt/
 ├── prompts/
 │   ├── application_routine.md # Scheduled: find, tailor, apply
 │   ├── inbox_sync_routine.md  # Scheduled: read-only inbox log
+│   ├── lead.md                # From the dashboard: resume or message for a lead
 │   └── resume_review.md       # Interactive: review resumes, answer questions
 ├── skills/
 │   └── resume-writer/         # Resume research, writing and ATS review (Aside user skill)
 ├── profile/                   # Your private files; only *.example.* templates are shared
 ├── os/                        # JobHunt OS dashboard (server.py + index.html, stdlib only)
+│   └── addons/                # Optional private add-ons, gitignored, loaded if present
+├── tools/                     # jh.py: the harness the routines call (locks, claims, resume checks, run log)
 ├── docs/                      # Aside setup, phone access (Tailscale), screenshot
 ├── JobHunt OS.bat             # Open the dashboard on Windows
 ├── JobHunt OS.command         # Open the dashboard on macOS
@@ -195,8 +233,14 @@ JobHunt/
 ├── applications/              # One folder per job: JD, research, resume.tex, PDF, review.md
 ├── tracker.csv                # Every job reviewed and its outcome
 ├── inbox.csv                  # Job emails logged by Inbox Sync
-└── MEMORY.md                  # Known form issues, tips, run history
+├── runs.jsonl                 # Run log written by tools/jh.py (Runs and Health tabs)
+├── memory/sites/              # Known form issues per job site, read by apply agents
+└── MEMORY.md                  # Tips every run needs
 ```
+
+## Add-ons
+
+The shared dashboard has five pages: Home, Needs you, Leads (Fresh jobs, LinkedIn notes, LinkedIn Post), Applications and Aside. Anything beyond that is a private add-on: a Python file and optional JavaScript or CSS files in `os/addons/`, which is gitignored and loaded only when present. Add-ons register hooks into the server (extra job fields, API routes, lead actions) and pages into the sidebar, so the core stays small and your own extensions never reach the repo.
 
 ## Privacy
 
@@ -223,7 +267,7 @@ See the troubleshooting table in [docs/aside-setup.md](docs/aside-setup.md#troub
 
 - **Outreach routine:** after you apply, find the recruiter or hiring manager and send a short, tailored email from a separate inbox, spaced out under a daily cap. Being reworked for reliable sending; coming in a later release.
 - Follow-up reminders after about 5 business days.
-- Interview prep pack per job (company research, likely questions, STAR stories from your resume).
+- Optional interview prep and outreach add-ons for the dashboard.
 - Duplicate and repost detection across job sites, ghosted status, and response analytics.
 
 ## Contributing
