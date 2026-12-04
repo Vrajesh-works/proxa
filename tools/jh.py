@@ -585,7 +585,7 @@ def check_resume(p, folder, build=True, hard_only=False):
 
     if build:
         pdflatex = cfg.get("pdflatex", "").strip().strip('"') or "pdflatex"
-        code, out, err = run([pdflatex, "-interaction=nonstopmode", f"-jobname={base}", "resume.tex"], cwd=folder)
+        code, out, err = run([pdflatex, "-interaction=nonstopmode", "-no-shell-escape", f"-jobname={base}", "resume.tex"], cwd=folder)
         errors = [ln for ln in out.splitlines() if ln.startswith("!")]
         for ext in (".aux", ".log", ".out"):
             try:
