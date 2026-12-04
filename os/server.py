@@ -1615,12 +1615,13 @@ def run_lead(lid, folder, mode="RESUME", request=""):
     # jd.txt holds text written by strangers (a post or a scraped job page): no open shell. RESUME and CHANGE may only run
     # the resume check, which builds the PDF; MESSAGE needs no shell at all.
     check = "Bash(python tools/jh.py check-resume:*),Bash(python3 tools/jh.py check-resume:*)"
+    # dontAsk: anything not allowed below is refused, never auto-approved (acceptEdits would accept any edit in the project).
     # Writes and edits stay inside the lead's own folder, so the run cannot change the code or config the check executes.
     scope = f"applications/{folder}/**"
     tools = (f"Read,Glob,Grep,Skill,Write({scope})" if mode == "MESSAGE"
              else f"Read,Glob,Grep,Skill,Write({scope}),Edit({scope}),{check}")
     deny = "Write(tools/**),Edit(tools/**),Write(os/**),Edit(os/**),Write(profile/**),Edit(profile/**),Write(.claude/**),Edit(.claude/**),Write(prompts/**),Edit(prompts/**),Write(**/*.py),Edit(**/*.py)"
-    cmd = [claude_exe(), "-p", "--output-format", "json", "--permission-mode", "acceptEdits", "--allowedTools", tools, "--disallowedTools", deny]
+    cmd = [claude_exe(), "-p", "--output-format", "json", "--permission-mode", "dontAsk", "--allowedTools", tools, "--disallowedTools", deny]
     env = {**os.environ, "ECC_GATEGUARD": "off"}  # a headless run cannot answer the GateGuard hook
     ok, summary, began = False, "", time.time()
     # Set the old email aside while the skill writes the new one, so it is written fresh and not copied from the old one.
