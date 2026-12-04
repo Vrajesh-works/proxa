@@ -60,22 +60,22 @@ In Aside:
 1. Create a Project named **JobHunt** and choose the cloned folder as its folder.
 2. Open Settings > Agents > File permissions and add the JobHunt folder with edit access.
 
-## 5. Install the resume-writer and resume-bullet-writer skills
+## 5. Install the resume skills
 
-Aside loads your own skills from its user skills folder. Copy both skills there (resume-writer builds the resume, resume-bullet-writer structures every bullet):
+Aside loads your own skills from its user skills folder. Copy the three skills there (resume-writer builds the resume, critique scores it, edit-resume applies the fixes):
 
 ```bash
 # macOS
 mkdir -p ~/.aside/u/0/skills/user
-cp -R ~/JobHunt/skills/resume-writer ~/JobHunt/skills/resume-bullet-writer ~/.aside/u/0/skills/user/
+cp -R ~/JobHunt/skills/resume-writer ~/JobHunt/skills/critique ~/JobHunt/skills/edit-resume ~/.aside/u/0/skills/user/
 ```
 ```powershell
 # Windows
 New-Item -ItemType Directory -Force "$HOME\.aside\u\0\skills\user" | Out-Null
-Copy-Item -Recurse -Force "$HOME\JobHunt\skills\resume-writer","$HOME\JobHunt\skills\resume-bullet-writer" "$HOME\.aside\u\0\skills\user\"
+Copy-Item -Recurse -Force "$HOME\JobHunt\skills\resume-writer","$HOME\JobHunt\skills\critique","$HOME\JobHunt\skills\edit-resume" "$HOME\.aside\u\0\skills\user\"
 ```
 
-`u\0` (or `u/0`) is your first Aside account; if you use more than one, pick the folder of the account you run JobHunt in. To check, start a new chat in the JobHunt project and ask "Which skills do you have?": resume-writer and resume-bullet-writer should both be listed. Copy the skills again whenever `git pull` changes `skills/resume-writer` or `skills/resume-bullet-writer`.
+`u\0` (or `u/0`) is your first Aside account; if you use more than one, pick the folder of the account you run JobHunt in. To check, start a new chat in the JobHunt project and ask "Which skills do you have?": resume-writer, critique and edit-resume should all be listed. Copy the skills again whenever `git pull` changes anything in `skills/`.
 
 ## 6. Run the setup interview
 

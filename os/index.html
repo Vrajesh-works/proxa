@@ -66,30 +66,12 @@
   .link-btn { border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 13px; padding: 0; }
   .link-btn:hover { text-decoration: underline; }
 
-  /* Referrals page */
-  .ref-add { display: flex; gap: 8px; margin-bottom: 16px; }
-  .ref-add input, .ref-f input, .ref-f select, .ref-f textarea { width: 100%; min-width: 0; border: 1px solid var(--border-strong); border-radius: 9px;
+  /* Add-a-link box and the list of cards (Leads) */
+  .inline-add { display: flex; gap: 8px; margin-bottom: 16px; }
+  .inline-add input { width: 100%; min-width: 0; border: 1px solid var(--border-strong); border-radius: 9px;
     background: var(--surface); color: var(--text); padding: 9px 12px; }
-  .ref-add input:focus, .ref-f input:focus, .ref-f select:focus, .ref-f textarea:focus { outline: 2px solid var(--accent-bg); border-color: var(--accent); }
-  .ref-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .ref-card { --c: var(--manual); border-left: 4px solid var(--c); }
-  .ref-card[data-st="ASKED"] { --c: var(--reached); }
-  .ref-card[data-st="READY"] { --c: var(--offer); }
-  .ref-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .ref-head h2 { font-size: 16px; margin: 0; }
-  .ref-head .ref-tools { display: flex; align-items: center; gap: 8px; }
-  .ref-head select { border: 1px solid var(--c); border-radius: 99px; background: color-mix(in srgb, var(--c) 10%, var(--surface)); color: var(--c);
-    font-weight: 600; font-size: 13px; padding: 6px 12px; }
-  .ref-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
-  .ref-f { display: grid; gap: 6px; min-width: 0; align-content: start; }
-  .ref-f > span { font-size: 13px; font-weight: 500; color: var(--text-2); }
-  .ref-f.wide { grid-column: 1 / -1; }
-  .ref-f textarea { min-height: 60px; resize: vertical; }
-  .ref-row { display: flex; gap: 6px; }
-  .ref-jobs-head { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-2); margin: 18px 0 6px; }
-  .ref-jobs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-  .ref-jobs li { display: flex; justify-content: space-between; gap: 12px; }
-  .ref-jobs a { min-width: 0; overflow-wrap: anywhere; }
+  .inline-add input:focus { outline: 2px solid var(--accent-bg); border-color: var(--accent); }
+  .card-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 
   /* LinkedIn leads page */
   .lead-setup { margin-bottom: 16px; padding: 14px 20px; }
@@ -102,8 +84,8 @@
   .lead-post { border-bottom: 0; }
   .lead-setup summary { font-weight: 600; font-size: 14px; color: var(--text); }
   .lead-setup form { margin-top: 12px; }
-  .lead-setup .ref-add { margin: 10px 0 0; }
-  .lead-setup .ref-add input { flex: 1; }
+  .lead-setup .inline-add { margin: 10px 0 0; }
+  .lead-setup .inline-add input { flex: 1; }
   .lead-card { --c: var(--reached); border-left: 4px solid var(--c); }
   .lead-card[data-st="READY"] { --c: var(--offer); }
   .lead-card[data-st="FAILED"] { --c: var(--rejected); }
@@ -132,11 +114,16 @@
   .lead-card .lead-post summary { font-size: 12px; }
   .lc-facts { display: grid; gap: 2px; margin-top: 6px; font-size: 12px; color: var(--text-2); overflow-wrap: anywhere; }
   .lead-card .lead-actions { margin-top: 8px; gap: 6px; }
+.post-drafts { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.post-drafts .lead-msgbox { width: 100%; box-sizing: border-box; }
+.post-draft + .post-draft { margin-top: 12px; }
+.post-draft .pd-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.post-draft .lead-actions { margin-top: 8px; }
   .lead-card .lead-state { margin-top: 8px; font-size: 12px; }
   .lead-msgbox, .lead-change textarea { display: block; width: 100%; margin-top: 8px; resize: vertical; border: 1px solid var(--border-strong);
     border-radius: 9px; background: var(--surface); color: var(--text); padding: 8px 10px; font-size: 13px; }
   .lead-msgbox:focus, .lead-change textarea:focus { outline: 2px solid var(--accent-bg); border-color: var(--accent); }
-  @media (max-width: 860px) { .ref-fields { grid-template-columns: 1fr; } .ref-add .btn { flex: none; } }
+  @media (max-width: 860px) { .inline-add .btn { flex: none; } }
 
   /* Row buttons */
   .icon-btn { width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--text-3); display: grid; place-items: center; flex: none; }
@@ -326,6 +313,9 @@
   .iv-last { color: var(--text-3); }
   .iv-side { justify-items: end; text-align: right; max-width: 260px; }
   .iv-round { font-size: 13px; color: var(--text); overflow-wrap: anywhere; }
+  /* In the Needs you list the row is narrow: the prep state and round go under the company. */
+  #needList .iv-row { grid-template-columns: auto minmax(0, 1fr); row-gap: 8px; }
+  #needList .iv-side { grid-column: 2; justify-items: start; text-align: left; max-width: none; }
   .iv-side .t3 { font-size: 12px; color: var(--text-3); }
   .iv-state { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 99px;
     color: var(--text-2); background: var(--subtle); }
@@ -335,6 +325,7 @@
   .iv-state.busy { color: var(--accent-ink, var(--accent)); background: var(--accent-bg); }
   .iv-state.err { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); }
   .iv-h { font-size: 15px; margin: 24px 0 10px; }
+.iv-tag { display: block; margin-top: 4px; }
   @media (max-width: 640px) {
     .iv-row { grid-template-columns: auto minmax(0, 1fr); }
     .iv-side { grid-column: 2; justify-items: start; text-align: left; max-width: none; }
@@ -493,7 +484,7 @@
   .selbtn { position: relative; display: inline-flex; align-items: center; }
   .selbtn select { appearance: none; -webkit-appearance: none; height: 30px; padding: 0 28px 0 10px; border: 1px solid var(--border-strong); border-radius: 8px;
     background: var(--surface); color: var(--text-2); font-size: 13px; font-weight: 600; }
-  .selbtn svg { position: absolute; right: 8px; width: 14px; height: 14px; pointer-events: none; color: var(--text-3); }
+  .selbtn svg { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; pointer-events: none; color: var(--text-3); }
   .selbtn.on select { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-bg); }
   .link-reset { margin-left: 8px; }
 
@@ -700,15 +691,14 @@
   .note.assess { --c: var(--wait); }
   .chip.on { background: var(--accent-bg); border-color: var(--accent); color: var(--accent-ink); }
 
-  /* Leads, referrals */
-  .lead-card, .ref-card { border-left-width: 1px; }
+  /* Leads */
+  .lead-card { border-left-width: 1px; }
   .lead-card { --c: var(--sent); } .lead-card[data-st="READY"] { --c: var(--good); } .lead-card[data-st="FAILED"] { --c: var(--bad); } .lead-card[data-st="DISMISSED"] { --c: var(--neutral); }
   .lead-card .lc-top { align-items: center; gap: 10px; }
   .lead-card .lc-lead { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
   .lc-title { font-size: 14px; }
   .lc-sub { font-size: 12px; }
-  .ref-card { --c: var(--wait); } .ref-card[data-st="ASKED"] { --c: var(--sent); } .ref-card[data-st="READY"] { --c: var(--good); }
-  .ref-grid { gap: 12px; }
+  .card-grid { gap: 12px; }
   .outtab-lead { margin: 0 0 12px; color: var(--text-2); font-size: 13px; }
   .stale { color: var(--wait); font-weight: 600; }
 
@@ -981,7 +971,7 @@
     .brand { margin-right: auto; }
     /* Bottom bar order: Home, Needs you, Leads, Aside, Prep. */
     .tabs .nav[data-page="home"] { order: 1; } .tabs .nav[data-page="needs"] { order: 2; } .tabs .nav[data-page="leads"] { order: 3; }
-    .tabs .nav[data-page="aside"] { order: 4; } .tabs .nav[data-page="interviews"] { order: 5; }
+    .tabs .nav[data-page="aside"] { order: 4; }
     /* The menu drops down from the top bar. */
 
     /* Page headers: just the title (and a button when the page has one). */
@@ -1045,7 +1035,7 @@
   input, textarea { caret-color: var(--accent); }
   * { scrollbar-color: var(--border-strong) transparent; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
-  .search input:focus, select:focus, textarea:focus, .ref-add input:focus, .ref-f input:focus, .ref-f select:focus, .ref-f textarea:focus,
+  .search input:focus, select:focus, textarea:focus, .inline-add input:focus,
   .lead-msgbox:focus, .lead-change textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); box-shadow: none; }
 
   /* Type scale: 12 / 14 / 15 / 18 / 28 */
@@ -1067,14 +1057,14 @@
   .g2 { gap: 56px; margin-bottom: 40px; }
   .hcol { gap: 40px; }
   .hgrid { gap: 40px; }
-  .ref-grid, .qlist { gap: 0; }
+  .card-grid, .qlist { gap: 0; }
 
   /* Cards become sections: a hairline above, no box, no shadow, no nesting */
   .card { background: transparent; border: 0; border-top: 1px solid var(--border); border-radius: 0; box-shadow: none; }
   .card.pad { padding: 20px 0 0; }
   .card-head { padding: 20px 0 0; }
   .card-body { padding: 12px 0 20px; }
-  .lead-card, .ref-card { border-left: 0; }
+  .lead-card { border-left: 0; }
   .lead-card .card-body { padding: 14px 0; }
   .lead-setup { padding: 16px 0; }
   .ch { margin-bottom: 10px; }
@@ -1324,10 +1314,10 @@
   /* Pages that are lists of work get a framed container so the rows read as one table */
   #applications .card, #activity .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; border-top: 1px solid var(--border); overflow: clip; }
   #applications .table tbody tr:last-child td { border-bottom: 0; }
-  .card.pad, .lead-card, .ref-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; border-top: 1px solid var(--border); }
-  .lead-card .card-body, .ref-card .card-body { padding: 14px 18px; }
-  .lead-card, .ref-card { margin-bottom: 10px; }
-  .ref-grid { gap: 10px; }
+  .card.pad, .lead-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; border-top: 1px solid var(--border); }
+  .lead-card .card-body { padding: 14px 18px; }
+  .lead-card { margin-bottom: 10px; }
+  .card-grid { gap: 10px; }
 
   /* Text hierarchy: values dark and a step larger, labels light and small */
   .t1 { font-weight: 650; } .tn, .minis b, .n { color: var(--text); }
@@ -1362,7 +1352,7 @@
 
   /* Raised surfaces: border and shadow together, on the panels only */
   #home .card, #home .agent, #home .agent.quiet, #home .agent.idle, #home .addlink,
-  #applications .card, #activity .card, .card.pad, .lead-card, .ref-card, .qi, .document-row, .contact-row {
+  #applications .card, #activity .card, .card.pad, .lead-card, .qi, .document-row, .contact-row {
     box-shadow: var(--shadow);
   }
   .qi.on { box-shadow: var(--shadow), 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
@@ -1407,11 +1397,11 @@
   .brand .bt b { font-weight: 700; letter-spacing: -.01em; }
 
   /* Micro-interactions: clickable list cards lift slightly; static stat tiles stay still so dense pages don't shimmer */
-  .lead-card, .ref-card, .qi, .document-row, .contact-row, .agent {
+  .lead-card, .qi, .document-row, .contact-row, .agent {
     transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color .15s var(--ease);
   }
   @media (hover: hover) {
-    .lead-card:hover, .ref-card:hover, .qi:hover, .document-row:hover, .contact-row:hover { transform: translateY(-1px); box-shadow: var(--shadow-lg); }
+    .lead-card:hover, .qi:hover, .document-row:hover, .contact-row:hover { transform: translateY(-1px); box-shadow: var(--shadow-lg); }
   }
   .nav, .btn, .link-btn { transition: background .15s var(--ease), color .15s var(--ease), border-color .15s var(--ease); }
 
@@ -1478,7 +1468,7 @@
     background: color-mix(in srgb, var(--subtle) 92%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent), inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent);
   }
-  .card, .lead-card, .ref-card, .qi, .document-row, .contact-row {
+  .card, .lead-card, .qi, .document-row, .contact-row {
     background: color-mix(in srgb, var(--surface) 94%, transparent);
     box-shadow: var(--shadow), inset 0 1px 0 color-mix(in srgb, #fff 10%, transparent);
   }
@@ -1689,7 +1679,7 @@
         <button class="btn primary sm" id="leadAddBtn" type="submit">Add to queue</button>
       </form>
       <div class="pills" id="leadPills"></div>
-      <div class="ref-grid" id="leadList"></div>
+      <div class="card-grid" id="leadList"></div>
     </section>
 
     <!-- Applications -->
@@ -1852,7 +1842,7 @@ if (matchMedia("(hover: hover)").matches) {
   document.addEventListener("mouseout", e => { const btn = e.target.closest(".info-btn"); if (btn && !tipPinned && !btn.contains(e.relatedTarget)) hideTip(); });
 }
 const archiveBtn = j => NEEDS_YOU.has(j.status)
-  ? `<button class="icon-btn" data-archive="${esc(j.id)}" title="Archive" aria-label="Archive ${esc(j.company)}">${ICON.archive}</button>` : "";
+  ? `<button class="icon-btn" data-archive="${esc(j.id)}" title="Dismiss" aria-label="Dismiss ${esc(j.company)}">${ICON.archive}</button>` : "";
 
 // Jobs are keyed by id: "t<row>" for tracker rows (the same URL can appear in more than one
 // row) and "r:<folder>" for jobs in review (their seq shifts when the routine logs a row).
@@ -1864,7 +1854,7 @@ let DATA = null, MORE = null, moreAt = 0, openId = null, openSig = "", drawerDir
 //   jobTabs: {id, after, show(j), label(j), panel(j), first(j)}            tabs of the job drawer
 //   moreDefaults / moreRender / needsMore: the slower /api/more data       refreshBits: fn(data, bits)  Refresh button message
 //   leadActBody: fn(body, button)  extra fields of a lead action
-const ADDON = { render: [], enter: {}, click: [], busy: [], features: [], open: [], jobTabs: [], moreDefaults: {}, moreRender: [], needsMore: [],
+const ADDON = { render: [], needsExtra: [], enter: {}, click: [], busy: [], features: [], open: [], jobTabs: [], moreDefaults: {}, moreRender: [], needsMore: [],
   refreshBits: [], leadActBody: [] };
 const tabButtons = (j, after) => ADDON.jobTabs.filter(t => t.after === after && t.show(j)).map(t => `<button type="button" data-job-tab="${t.id}">${t.label(j)}</button>`).join("");
 const tabPanels = (j, after) => ADDON.jobTabs.filter(t => t.after === after && t.show(j)).map(t => `<section class="job-detail-panel hidden" data-job-panel="${t.id}">${t.panel(j)}</section>`).join("");
@@ -2021,7 +2011,7 @@ async function load() {
       $("updated").textContent = "Dashboard error: " + (e && e.message ? e.message : e);
     }
   }
-  pollTimer = setTimeout(load, DATA && (DATA.jobs.some(changeRunning) || ADDON.busy.some(f => f()) || (DATA.leads || []).some(l => l.status === "GENERATING" || l.msg_status === "WRITING" || l.ref_status === "WRITING" || l.chg_status === "WRITING")) ? 5000 : 60000);
+  pollTimer = setTimeout(load, DATA && (DATA.jobs.some(changeRunning) || ADDON.busy.some(f => f()) || (DATA.leads || []).some(l => l.status === "GENERATING" || l.msg_status === "WRITING" || l.ref_status === "WRITING" || l.chg_status === "WRITING" || l.post_email_status === "WRITING" || l.post_note_status === "WRITING")) ? 5000 : 60000);
 }
 
 // Slower data that add-on pages ask for only when they are open (/api/more).
@@ -2121,7 +2111,11 @@ function attentionItems() {
   for (const e of DATA.inbox_needs || []) items.push({ inbox: e, j: { id: e.id, company: e.company || "Email", override: {} }, g: e.type === "ASSESSMENT" ? "assess" : "offer", act: e.type === "ASSESSMENT" ? "Start" : "Read", rank: e.type === "ASSESSMENT" ? 1 : 0, sub: (e.role ? e.role + ": " : "") + (e.summary || e.subject), when: e.date });
   return items.sort((a, b) => a.rank - b.rank || (b.when || "").localeCompare(a.when || ""));
 }
-const inboxRow = i => `<details class="task inbox-task"><summary class="it-main">${av(i.inbox.company || "Email")}<span class="grow"><span class="ti">${esc(i.inbox.company || "Email")}${i.inbox.role ? " - " + esc(i.inbox.role) : ""}</span><span class="tm it-sum">${esc(i.inbox.summary || i.inbox.subject)}</span><span class="it-when">${ago(i.when)}</span></span></summary><div class="it-body"><div class="it-full">${esc(i.inbox.summary || i.inbox.subject)}</div><div class="it-buttons"><a class="btn sm" href="${esc(i.inbox.link)}" target="_blank" rel="noopener" data-stop>${ICON.mail}Open email</a><button class="btn sm primary" type="button" data-inbox-done="${esc(i.inbox.link)}">${ICON.check}Done</button></div></div></details>`;
+// An add-on can tag a job on the Needs you lists (the Prep add-on adds its research state to interviews and offers).
+const prepTagOf = i => (i.g === "offer" && !i.inbox && typeof prepTag === "function") ? prepTag(i.j) : "";
+const inboxRowBody = (i, main) => `<a class="${main}" href="${esc(i.inbox.link)}" target="_blank" rel="noopener" data-stop style="color:inherit;text-decoration:none">${av(i.inbox.company || "Email")}<span class="grow"><span class="ti">${esc(i.inbox.company || "Email")}${i.inbox.role ? " - " + esc(i.inbox.role) : ""}</span><span class="tm" title="${esc(i.inbox.summary || i.inbox.subject)}">${esc(i.inbox.summary || i.inbox.subject)}</span></span><span class="task-when">${ago(i.when)}</span>${main === "task-main" ? `<span class="task-act">Open</span>` : ""}</a><button class="icon-btn" type="button" data-inbox-done="${esc(i.inbox.link)}" title="Archive" aria-label="Archive">${ICON.archive}</button>`;
+const inboxRow = i => `<div class="task">${inboxRowBody(i, "task-main")}</div>`;
+const inboxQiRow = i => `<div class="qi">${inboxRowBody(i, "qi-main")}</div>`;
 
 // Groups in the order you should act on them: the agent is waiting on resumes and questions first.
 const ATT_GROUPS = [
@@ -2138,7 +2132,7 @@ SMALL.addEventListener("change", () => { if (DATA) { renderAttention(); if (page
 const inboxMailLabel = link => /outlook|office|live\.com|microsoft/i.test(link) ? "Outlook" : "Gmail";
 const inboxTaskRow = i => `<div class="task"><span class="task-main" style="cursor:default">${av(i.inbox.company || "Email")}<span class="grow"><span class="ti">${esc(i.inbox.company || "Email")}${i.inbox.role ? " - " + esc(i.inbox.role) : ""}</span><span class="tm" title="${esc(i.inbox.summary)}">${esc(i.inbox.summary || i.inbox.subject)}</span></span>
   <span class="task-when">${ago(i.when)}</span></span><span class="task-btns"><a class="btn sm" href="${esc(i.inbox.link)}" target="_blank" rel="noopener" data-stop>Open ${inboxMailLabel(i.inbox.link)}</a><button class="btn sm ghost" data-inbox-done="${esc(i.inbox.link)}">Done</button></span></div>`;
-const taskRow = i => i.inbox ? inboxRow(i) : `<div class="task"><button class="task-main" data-job="${esc(i.j.id)}">${av(i.j.company)}<span class="grow"><span class="ti">${esc(i.j.company)}</span><span class="tm" title="${esc(i.sub)}">${esc(i.sub)}</span></span>
+const taskRow = i => i.inbox ? inboxRow(i) : `<div class="task"><button class="task-main" data-job="${esc(i.j.id)}">${av(i.j.company)}<span class="grow"><span class="ti">${esc(i.j.company)}</span><span class="tm" title="${esc(i.sub)}">${esc(i.sub)}</span>${prepTagOf(i)}</span>
   <span class="task-when">${ago(i.when)}</span><span class="task-act">${esc(i.act)}</span></button>${archiveBtn(i.j)}</div>`;
 
 function renderAttention() {
@@ -2169,7 +2163,7 @@ function renderAttention() {
 
 // The agent's day, newest first. Tracker rows of one kind that follow each other become one entry, so
 // "Applied to Roche", "Applied to Paystand"... read as "Applied to 4 jobs".
-const ACT_KIND = { APPLIED: "applied", "LIKED-MANUAL": "manual", REFERRAL: "referral", "REFERRAL READY": "referral" };
+const ACT_KIND = { APPLIED: "applied", "LIKED-MANUAL": "manual" };
 function activityFeed() {
   const days = new Map();
   const add = (key, e) => { const d = dayKey(key); if (!d) return; if (!days.has(d)) days.set(d, []); days.get(d).push({ ...e, key: key || d }); };
@@ -2183,7 +2177,6 @@ function activityFeed() {
     const key = last.run_time || first.date;
     if (g.kind === "applied") add(key, { icon: "send", k: "k-sent", title: n === 1 ? `Applied to ${first.company}` : `Applied to ${n} jobs`, text: n === 1 ? first.title : nameText(names), avatars: names, jobs, time });
     else if (g.kind === "manual") add(key, { icon: "hand", k: "k-hand", title: n === 1 ? `Saved ${first.company} for you` : `Saved ${n} jobs for you`, text: n === 1 ? (first.notes || "The form needs a person") : nameText(names), avatars: names, jobs, time });
-    else add(key, { icon: "handshake", k: "k-reach", title: n === 1 ? `Held ${first.company} for a referral` : `Held ${n} jobs for referrals`, text: nameText(names), jobs, time });
     g = null;
   };
   for (const j of DATA.jobs) {
@@ -2422,8 +2415,8 @@ function renderHome() {
 // Sections by lead type: fresh jobs (Add to queue: the Applications routine writes the resume and applies),
 // LinkedIn notes you send yourself, and LinkedIn posts (resume, then a LinkedIn message).
 // Add-ons can add sections (LEAD_SECTIONS, LEAD_FILTERS) and take over leadCard and renderLeads.
-const LEAD_SECTIONS = { FINDER: "Fresh jobs", NOTE: "LinkedIn notes", POST: "LinkedIn Post" };
-const leadSec = l => l.section || l.type; // links you paste live in LinkedIn leads (posts and LinkedIn jobs) or Fresh jobs (employer jobs)
+const LEAD_SECTIONS = { FINDER: "Fresh jobs", POST: "LinkedIn" }; // LinkedIn holds the hiring posts and the notes for people around a job
+const leadSec = l => l.type === "NOTE" ? "POST" : (l.section || l.type); // links you paste live in LinkedIn leads (posts and LinkedIn jobs) or Fresh jobs (employer jobs)
 const LEAD_FILTERS = {
   // Links you pasted (Home or here): in the Applications queue until the routine picks them up, then follow the job.
   LINK: {
@@ -2432,9 +2425,9 @@ const LEAD_FILTERS = {
   },
   POST: {
     // One tab for the whole life of a LinkedIn lead, so the card stays in place while its resume and message appear.
-    new: ["Active", l => ["NEW", "GENERATING", "FAILED", "READY"].includes(l.status) && !l.msg_sent],
+    new: ["Active", l => l.type === "NOTE" ? l.status === "NEW" : ["NEW", "GENERATING", "FAILED", "READY"].includes(l.status) && !l.msg_sent],
     queued: ["Queued", l => leadInQueue(l)],
-    sent: ["Sent", l => (l.status === "READY" && !!l.msg_sent) || leadQueueApplied(l)],
+    sent: ["Sent", l => l.type === "NOTE" ? l.status === "SENT" : (l.status === "READY" && !!l.msg_sent) || leadQueueApplied(l)],
   },
   // Fresh jobs (the job finder): add to the Applications queue, or dismiss.
   FINDER: {
@@ -2532,11 +2525,31 @@ function leadCard(l) {
     const qJob = post ? `<a class="btn sm" href="${post}" target="_blank" rel="noopener" data-stop>Open job</a>` : "";
     const qState = l.picked_status
       ? `<div class="lead-state">${esc(pickedLabel)}. ${l.picked_status === "REVIEW" ? "The routine wrote the resume: View resume, or open it to review and approve." : "Open it to see the details."}</div>`
-      : `<div class="lead-state">In the queue. The Applications routine writes the resume at its next run (no resume yet). Then it shows in Needs your attention for your review.</div>`;
-    const mkResume = isLink && !l.picked_status ? btn("create_resume", "Create resume", "primary", ` title="Writes the resume and review for just this link now"`) : "";
+      : `<div class="lead-state">In the queue. The Applications routine writes the resume at its next run (no resume yet), or press Create resume to start it now. If the job needs you it goes to Finish yourself; otherwise the resume shows in Needs you for your review.</div>`;
+    const mkResume = !l.picked_status ? btn("create_resume", "Create resume", "primary", ` title="Runs the full resume flow (resume writer, critique, edit) for this job now"`) : "";
     const mkEmail = isLink && l.picked_status === "APPLIED" ? btn("create_email", "Create email", "primary", ` title="Writes the outreach email for this applied job"`) : "";
-    body = `${qState}<div class="lead-actions">${l.picked_status ? `<button class="btn sm primary" data-job="${esc(l.picked_id)}">Open</button>` : ""}${mkResume}${mkEmail}${qResume}${qLinks}${qMail}${qJob}${l.picked_status ? "" : btn("unqueue", "Remove from queue")}</div>`;
+    body = `${qState}<div class="lead-actions">${l.picked_status ? `<button class="btn sm primary" data-job="${esc(l.picked_id)}">Open</button>` : ""}${mkResume}${mkEmail}${qResume}${qLinks}${qMail}${qJob}${l.picked_status ? btn("dismiss", "Dismiss", "", ` title="Hide this card from Leads (the job itself stays in Applications)"`) : btn("unqueue", "Remove from queue")}</div>`;
   }
+  // LinkedIn post: Create email (500 characters at most) and Create note (300 at most) sit in the card's main button row;
+  // a finished draft shows below as a labelled box with Copy and Rewrite.
+  const isPostLead = isPost || (isLink && l.link_kind === "post");
+  const showDrafts = isPostLead && st !== "DISMISSED";
+  const draftState = kind => ({ text: l[`post_${kind}`] || "", status: l[`post_${kind}_status`] || "" });
+  const postBtns = !showDrafts ? "" : [["email", 500], ["note", 300]].map(([kind]) => {
+    const { text, status } = draftState(kind);
+    if (status === "WRITING") return `<button class="btn sm" disabled>Writing ${kind}...</button>`;
+    return text ? "" : btn("post_" + kind, `Create ${kind}`);
+  }).join("");
+  if (postBtns) body = /<div class="lead-actions">/.test(body) ? body.replace(/(<div class="lead-actions">\s*(?:<a [^>]*>[\s\S]*?<\/a>|<button [^>]*>[\s\S]*?<\/button>))/, (m, a) => a + postBtns) : body + `<div class="lead-actions">${postBtns}</div>`;
+  const draftPart = (kind, limit) => {
+    const { text, status } = draftState(kind), key = `${l.id}:${kind}`, name = kind === "email" ? "Email" : "LinkedIn note";
+    if (status === "FAILED" && !text) return `<div class="lead-state err">${esc(l[`post_${kind}_summary`] || "It did not finish.")} Press Create ${kind} to try again.</div>`;
+    if (!text) return "";
+    return `<div class="post-draft"><div class="pd-head"><b>${name}</b><span class="t3 draft-count">${text.length} of ${limit} characters</span></div>
+      <textarea class="lead-msgbox" data-draft="${key}" rows="${kind === "email" ? 6 : 3}" maxlength="${limit}" aria-label="The ${kind} to copy">${esc(text)}</textarea>
+      <div class="lead-actions"><button class="btn sm primary" data-draft-copy="${key}">Copy ${kind}</button>${btn("post_" + kind, "Rewrite")}</div></div>`;
+  };
+  const postDrafts = showDrafts ? [draftPart("email", 500), draftPart("note", 300)].join("") : "";
   const li = safeHref(l.contact_linkedin);
   const who = isLink ? "Added " + fmtWhen(l.saved) : [l.contact_name && l.contact_name + (l.contact_title ? ", " + l.contact_title : ""), l.location].filter(Boolean).join("  |  ");
   const facts = [
@@ -2552,7 +2565,7 @@ function leadCard(l) {
     <div class="lc-top"><div class="lc-lead">${av(l.company)}<div class="lc-title"><b>${esc(l.company || "Unknown company")}</b>${isLink && l.link_kind ? `<span class="tag">${{ post: "LinkedIn post", linkedin_job: "LinkedIn job", employer: "Employer job" }[l.link_kind] || ""}</span> ` : ""}${l.role ? `<span class="lc-role"> - ${esc(l.role)}</span>` : ""}</div></div>${badge(stText, stColor, stIcon)}</div>
     <div class="lc-sub"><span class="lc-who">${esc(who)}</span>${post ? `<a class="lc-open" href="${post}" target="_blank" rel="noopener" data-stop>${linkLabel}</a>` : ""}</div>
     ${facts || l.text || l.draft ? `<details class="lead-post"><summary>Details</summary><div class="lc-facts">${facts}</div>${l.text ? `<div class="lead-text">${esc(l.text)}</div>` : ""}${l.draft ? `<div class="t3" style="margin-top:8px"><b>Draft outreach</b></div><div class="lead-text">${esc(l.draft)}</div>` : ""}</details>` : ""}
-    ${body}</div></div>`;
+    ${body}${postDrafts ? `<div class="post-drafts">${postDrafts}</div>` : ""}</div></div>`;
 }
 
 function renderLeads() {
@@ -2641,7 +2654,7 @@ function currentNeedTab(by) {
   if (needsTab && visible.includes(needsTab)) return needsTab;
   return visible.find(k => by[k].length && k !== "approved") || "review";
 }
-const qiRow = i => i.inbox ? inboxRow(i) : `<div class="qi ${i.j.id === openId ? "on" : ""}" data-qi="${esc(i.j.id)}"><button class="qi-main" data-job="${esc(i.j.id)}">${av(i.j.company)}<span class="grow"><span class="ti">${esc(i.j.company)}</span><span class="tm" title="${esc(i.sub)}">${esc(i.sub)}</span></span>
+const qiRow = i => i.inbox ? inboxQiRow(i) : `<div class="qi ${i.j.id === openId ? "on" : ""}" data-qi="${esc(i.j.id)}"><button class="qi-main" data-job="${esc(i.j.id)}">${av(i.j.company)}<span class="grow"><span class="ti">${esc(i.j.company)}</span><span class="tm" title="${esc(i.sub)}">${esc(i.sub)}</span>${prepTagOf(i)}</span>
   <span class="task-when">${ago(i.when)}</span></button>${archiveBtn(i.j)}</div>`;
 
 function renderNeeds() {
@@ -2653,6 +2666,7 @@ function renderNeeds() {
   const list = by[tab], [emptyTitle, emptyText] = NEED_EMPTY[tab];
   $("needList").innerHTML = list.length ? `<div class="qlist">${list.map(qiRow).join("")}</div>`
     : `<div class="card"><div class="empty"><b>${emptyTitle}</b>${emptyText}</div></div>`;
+  $("needList").insertAdjacentHTML("beforeend", ADDON.needsExtra.map(f => f(tab)).join(""));
   syncDock();
   if (docked()) autoOpen(list);
 }
@@ -2698,6 +2712,8 @@ const APP_TABS = [
   ["today", "Applied today", j => j.status === "APPLIED" && j.date === DATA.today],
   ["all", "All applied", j => j.status === "APPLIED"],
 ];
+// An add-on can draw a tab itself: APP_CUSTOM[key] = fn (its own box is marked data-app-extra="key"); a tab may add a 5th item, a count function.
+const APP_CUSTOM = {};
 const APP_EMPTY = {
   today: ["No applications yet today", "The agent applies as soon as you approve a resume."],
   all: ["Nothing here yet", "Jobs appear here as the agent applies."],
@@ -2729,8 +2745,11 @@ function renderApps() {
   sel.value = stageSel;
   $("stageWrap").classList.toggle("on", !!stageSel);
   const inStage = j => !stageSel || j.stage === stageSel;
-  $("pills").innerHTML = tabs.map(([k, label, test]) =>
-    `<button class="ptab ${appTab === k ? "on" : ""}" role="tab" aria-selected="${appTab === k}" data-filter="${k}">${label}<span class="cnt">${DATA.jobs.filter(j => test(j) && inStage(j)).length}</span></button>`).join("");
+  $("pills").innerHTML = tabs.map(([k, label, test, , count]) =>
+    `<button class="ptab ${appTab === k ? "on" : ""}" role="tab" aria-selected="${appTab === k}" data-filter="${k}">${label}<span class="cnt">${count ? count() : DATA.jobs.filter(j => test(j) && inStage(j)).length}</span></button>`).join("");
+  $("appTable").classList.toggle("hidden", !!APP_CUSTOM[appTab]);
+  document.querySelectorAll("[data-app-extra]").forEach(el => el.classList.toggle("hidden", el.dataset.appExtra !== appTab));
+  if (APP_CUSTOM[appTab]) { APP_CUSTOM[appTab](); return; }
 
   const test = tabs.find(([k]) => k === appTab)[2];
   const q = $("q").value.trim().toLowerCase();
@@ -2813,11 +2832,7 @@ function resumeReview(j) {
     ${j.change_requests.length ? `<details class="flat"><summary>${ICON.chev}Earlier change requests (${j.change_requests.length})</summary>
       <ol class="history inner">${j.change_requests.map(r => `<li>${esc(r)}</li>`).join("")}</ol></details>` : ""}
     <div class="review-bar"><div class="review-actions">
-      ${j.referral_hold ? `<div class="note" style="margin:0 0 8px"><div><b>${esc(j.company)} is on your referral list</b>
-        <div class="t2">Choose how this one is applied. The routine never applies it until you pick.</div></div></div>
-      <button class="btn primary" data-review="approve" data-route="self" ${running || !pdf ? "disabled" : ""}>${ICON.check}I will apply through the referral myself</button>
-      <button class="btn primary" data-review="approve" data-route="agent" ${running || !pdf ? "disabled" : ""}>${ICON.check}You apply without the referral</button>`
-      : `<button class="btn primary" data-review="approve" ${running || !pdf ? "disabled" : ""}>${ICON.check}Approve</button>`}
+      <button class="btn primary" data-review="approve" ${running || !pdf ? "disabled" : ""}>${ICON.check}Approve</button>
       <button class="btn" data-review="open-change" ${running ? "disabled" : ""}>${ICON.chat}Request changes</button>
       <button class="btn danger" data-review="open-reject" ${running ? "disabled" : ""}>${ICON.x}Reject</button>
     </div>
@@ -2864,7 +2879,7 @@ function reviewPanel(j) {
   if (j.status === "REVIEW") return resumeReview(j);
   if (j.status === "QUESTIONS") return questionForm(j);
   if (j.status === "APPROVED") return `<div class="d-sec"><div class="note ok" style="margin:0">${ICON.check}<div><b>Approved</b>
-    <div class="t2">${j.apply_route === "self" ? "You apply through the referral yourself. The routine only logs it as finish-yourself, with the resume PDF in the job folder." : "The application routine applies it on its next run" + (j.apply_route === "agent" ? ", without the referral" : "") + ", then it moves to your applications."}</div></div></div></div>`;
+    <div class="t2">The application routine applies it on its next run.</div></div></div>`;
   return "";
 }
 
@@ -2999,7 +3014,7 @@ function openJob(id) {
         ${posting ? `<a class="btn" href="${posting}" target="_blank" rel="noopener">${ICON.link}Job posting</a>` : ""}
         ${j.folder && !PHONE.matches ? `<button class="btn" id="dFolder">${ICON.folder}Open folder</button>` : ""}
         ${["LIKED-MANUAL", "QUESTIONS", "REVIEW", "FAILED CHECK"].includes(j.status) && j.folder ? `<button class="btn" id="dAgentJob">${ICON.play}Ask agent to work on this</button>` : ""}
-        ${j.status === "LIKED-MANUAL" ? `<button class="btn" data-archive="${esc(j.id)}">${ICON.archive}Archive</button>` : ""}
+        ${j.status === "LIKED-MANUAL" ? `<button class="btn" data-archive="${esc(j.id)}" title="Hide this job from Needs you and stop the routine from applying to it">${ICON.archive}Dismiss</button>` : ""}
       </div>
     </div>
     ${reviewPanel(j)}
@@ -3091,10 +3106,8 @@ async function reviewAction(action, button) {
   try {
     let done;
     if (action === "approve") {
-      const route = button.dataset.route || "";
-      await post("/api/review", { folder: j.folder, action: "approve", route });
-      done = route === "self" ? `Saved ${j.company}: you apply through the referral yourself. The routine will not apply it.`
-        : `Approved ${j.company}. The routine applies it on its next run${route === "agent" ? " without the referral" : ""}.`;
+      await post("/api/review", { folder: j.folder, action: "approve" });
+      done = `Approved ${j.company}. The routine applies it on its next run.`;
     } else if (action === "reject") {
       await post("/api/review", { folder: j.folder, action: "reject", reason: $("rejectReason").value.trim() });
       done = `Rejected ${j.company}. The routine will not apply.`;
@@ -3154,7 +3167,7 @@ async function toggleArchive(id) {
   if (!j) return;
   try {
     if (j.status === "REVIEW" || j.status === "QUESTIONS") {
-      if (!confirm(`Archive ${j.company} - ${j.title}?\n\nThe routine will not apply to it and will mark it Not interested on its job site. This cannot be undone here.`)) return;
+      if (!confirm(`Dismiss ${j.company} - ${j.title}?\n\nThe routine will not apply to it and will mark it Not interested on its job site. This cannot be undone here.`)) return;
       await post("/api/archive-review", { folder: j.folder });
     } else {
       await post("/api/override", { url: j.url, archived: true });
@@ -3162,7 +3175,7 @@ async function toggleArchive(id) {
     if (openId === id) closeJob(true);
     await load();
   } catch (e) {
-    alert("Could not archive: " + e.message);
+    alert("Could not dismiss: " + e.message);
   }
 }
 
@@ -3452,11 +3465,17 @@ document.addEventListener("click", e => {
   if (leadAct && leadAct.dataset.confirm && !confirm(leadAct.dataset.confirm)) return;
   if (leadAct) {
     // Follow the card: after these actions it lives in another tab, so show that tab instead of letting it vanish.
-    const goTo = (leadSection === "LINK" ? {} : leadAct.dataset.leadId.startsWith("L") ? {} : LEAD_GOTO)[leadAct.dataset.leadAct];
+    const goTo = (leadSection === "LINK" ? {} : LEAD_GOTO)[leadAct.dataset.leadAct];
     if (goTo && LEAD_FILTERS[leadSection][goTo]) leadFilter = goTo;
     const body = { id: leadAct.dataset.leadId, action: leadAct.dataset.leadAct };
     ADDON.leadActBody.forEach(f => f(body, leadAct));
     if (/^create_/.test(body.action)) leadPost("/api/lead", body).then(ok => { if (ok) toast("Sent to the JobHunt chat. It will appear in Needs you when ready."); }); else leadPost("/api/lead", body);
+    return;
+  }
+  const draftCopy = t.closest("[data-draft-copy]");
+  if (draftCopy) {
+    const box = document.querySelector(`[data-draft="${draftCopy.dataset.draftCopy}"]`);
+    navigator.clipboard.writeText(box ? box.value : "").then(() => toast("Copied"), () => toast("Could not copy"));
     return;
   }
   const leadCopy = t.closest("[data-lead-copy]");
@@ -3472,7 +3491,13 @@ document.addEventListener("click", e => {
 });
 $("q").addEventListener("input", renderApps);
 $("stageSel").addEventListener("change", e => { stageSel = e.target.value; renderApps(); });
+$("leadList").addEventListener("input", e => {
+  const d = e.target.closest("[data-draft]"); if (!d) return;
+  const c = d.parentElement.querySelector(".draft-count"); if (c) c.textContent = `${d.value.length} of ${d.maxLength} characters`;
+});
 $("leadList").addEventListener("change", e => {
+  const d = e.target.closest("[data-draft]");
+  if (d) { const [id, kind] = d.dataset.draft.split(":"); leadPost("/api/lead", { id, action: "save_post_draft", kind, text: d.value }).then(ok => { if (ok) toast("Saved"); }); return; }
   const box = e.target.closest("[data-lead-msg]"); if (!box) return;
   leadPost("/api/lead", { id: box.dataset.leadMsg, action: "save_message", message: box.value }).then(ok => { if (ok) toast("Saved"); });
 });

@@ -262,7 +262,7 @@ class ClaimTests(Base):
         code, out = self.claim(company="Other", title="Thing")  # same URL
         self.assertEqual(code, 2)
 
-    def test_tracker_blocks_recent_but_not_old_or_referral(self):
+    def test_tracker_blocks_recent_but_not_old_or_legacy_rows(self):
         self.add_tracker("SKIPPED")
         self.assertEqual(self.claim()[0], 2)
         (self.root / "tracker.csv").unlink()

@@ -38,7 +38,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LOCK_STALE_MIN = 10  # run.lock older than this means the run that wrote it is gone. A run waiting for a review keeps it fresh (tools/wait_review.py rewrites it every 20 s)
 APPLY_STALE_MIN = 20  # applying.lock older than this means that apply agent is gone, so an apply that was never logged stops blocking its job
 SAME_JOB_DAYS = 60  # a job handled this recently is not picked again
-TRACKER_STATUSES = ("APPLIED", "LIKED-MANUAL", "SKIPPED", "FAILED CHECK", "REFERRAL")
+TRACKER_STATUSES = ("APPLIED", "LIKED-MANUAL", "SKIPPED", "FAILED CHECK")
 FOLDER_ONLY_STATUSES = ("QUESTIONS",)  # outcomes that change review.md but are not tracker rows yet
 TRACKER_COLUMNS = ["Run time", "Company", "Title", "URL", "Posted", "Match score", "Status", "Fit summary",
                    "Edits made", "Resume PDF", "Notes"]
@@ -318,8 +318,7 @@ def folder_identity(folder):
     return keys, urls, (review.get("Status") or ("CLAIMED" if claim else "")).upper()
 
 
-def find_same_job(p, company, title, urls, skip_folder=None, statuses=None, days=None, ignore_referral=True,
-                  folders=True):
+def find_same_job(p, company, title, urls, skip_folder=None, statuses=None, days=None, folders=True):
     """Tracker rows and job folders that are the same job. Returns a list of 'where: what' strings."""
     key = job_key(company, title)
     name_key = "name:" + re.sub(r"[^a-z0-9]", "", (slug_company(company) + slug_title(title)).lower())
@@ -328,8 +327,8 @@ def find_same_job(p, company, title, urls, skip_folder=None, statuses=None, days
     hits = []
     for row in read_tracker(p):
         status = (row.get("Status") or "").strip().upper()
-        if ignore_referral and status == "REFERRAL":
-            continue
+        if status == "REFERRAL":
+            continue  # rows an older version logged with this status never count as a handled job
         if statuses and status not in statuses:
             continue
         if cutoff and day_of(row.get("Run time")) and day_of(row.get("Run time")) < cutoff:
@@ -841,7 +840,7 @@ def cmd_start_apply(p, a):
     if isinstance(changes, dict) and (changes.get(folder.name) or {}).get("state") == "running":
         refuse("a resume change is currently running in JobHunt OS; wait for it to finish")
     hits = find_same_job(p, company, title, [url, review.get("Source page", "")], skip_folder=folder,
-                         statuses={"APPLIED"}, ignore_referral=True)
+                         statuses={"APPLIED"})
     if hits:
         refuse("already applied: " + hits[0] + "\nSet this folder's review.md to CLOSED with jh.py log (status SKIPPED, 'Already applied').")
     problems, _ = check_resume(p, folder, build=False, hard_only=True)
@@ -891,9 +890,6 @@ def build_row(p, r):
         elif not FINISH_RE.match(notes):
             raise Gate("REFUSED LIKED-MANUAL needs why, stopped_at and you_do (or Notes in the exact "
                        "'FINISH YOURSELF - Why: ... Stopped at: ... You do: ...' form)")
-    elif status == "REFERRAL":
-        if not notes.startswith("Referral:"):
-            notes = "Referral: " + notes if notes else "Referral: no contact yet"
     elif status != "QUESTIONS":
         if not source and not re.match(r"^[A-Z][\w .]{1,30}:", notes):
             raise Gate("REFUSED give source (the job site the job came from); Notes start with it")
@@ -918,9 +914,8 @@ def build_row(p, r):
         if hits:
             warnings.append("POSSIBLE DUPLICATE: " + hits[0])
             notes += f" POSSIBLE DUPLICATE of {hits[0][len('tracker.csv: '):]}"
-    if status in ("SKIPPED", "REFERRAL") and not folder:
-        if find_same_job(p, company, title, [url], statuses={status}, days=SAME_JOB_DAYS, ignore_referral=False,
-                         folders=False):
+    if status == "SKIPPED" and not folder:
+        if find_same_job(p, company, title, [url], statuses={status}, days=SAME_JOB_DAYS, folders=False):
             return None, None, [f"not logged again: {status} row already in tracker.csv"]
 
     if status in FOLDER_ONLY_STATUSES:
@@ -1112,6 +1107,7 @@ def main(argv=None):
 
     s = sub.add_parser("start-apply")
     s.add_argument("folder")
+
 
     s = sub.add_parser("log")
     s.add_argument("--file", help="JSON file with one row object or a list of them")

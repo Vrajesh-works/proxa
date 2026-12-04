@@ -6,6 +6,9 @@ When the candidate asks to review resumes or answer pending application question
 
 Interview prep runs from the JobHunt OS dashboard (the Interviews page, and the Interview prep tab on a job at the Interview stage): a read-only headless run follows prompts/interview_prep.md, searches what people posted about that company's interview rounds, and replies with a prep pack that the dashboard saves as the job's interview_prep.json. It never writes files, applies, sends or logs in.
 
+## Resume pipeline
+Every new resume, whichever routine, Leads button or chat creates it, goes through the same steps in order: job description, resume-writer skill (resume.tex), critique skill (critique.md), edit-resume skill (refined resume.tex and edit_log.md), `python tools/jh.py check-resume`, then the candidate's review, then apply. The candidate sees a resume only after edit-resume. The skills run without asking anything and obey the hard rules below. Reworking an existing resume because the candidate asked for a change (prompts/resume_review.md) is not a new resume and skips critique and edit-resume.
+
 ## First run check
 If profile/config.md does not exist, this is a fresh clone that has not been set up. Before doing anything else, tell the user and follow SETUP.md (it asks the user questions and creates every private file). Never run a routine without profile/config.md.
 

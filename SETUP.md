@@ -87,8 +87,8 @@ Create these with header rows only (exact headers, UTF-8, no BOM):
 - Empty folders: applications/, jds/
 Do not create inbox_state.json or os/overrides.json; the routines and the dashboard create them.
 
-## Step 10: resume-writer and resume-bullet-writer skills
-Confirm Aside lists the resume-writer and resume-bullet-writer skills (docs/aside-setup.md step 5). If either is missing, copy skills/resume-writer and skills/resume-bullet-writer into Aside's user skills folder as that step shows, and check again in a new chat.
+## Step 10: resume-writer, critique and edit-resume skills
+Confirm Aside lists the resume-writer, critique and edit-resume skills (docs/aside-setup.md step 5). If any is missing, copy skills/resume-writer, skills/critique and skills/edit-resume into Aside's user skills folder as that step shows, and check again in a new chat.
 
 ## Step 11: Test build
 Build a test resume to prove the toolchain works: fill profile/resume_template.tex's empty bullets with placeholder text in a scratch copy outside the repo, compile it with the configured pdflatex and the -jobname from config.md, and confirm one page with pdfinfo. Write the Producer that pdfinfo shows into "Expected PDF Producer" in config.md, and confirm Author is empty. Delete the scratch copy.
