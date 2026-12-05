@@ -47,11 +47,11 @@ Clone the repo into your home folder:
 
 ```bash
 # macOS (Terminal)
-git clone https://github.com/Vrajesh-works/jobhunt-os.git ~/JobHunt
+git clone https://github.com/Vrajesh-works/proxa.git ~/JobHunt
 ```
 ```powershell
 # Windows (PowerShell)
-git clone https://github.com/Vrajesh-works/jobhunt-os.git $HOME\JobHunt
+git clone https://github.com/Vrajesh-works/proxa.git $HOME\JobHunt
 ```
 
 On macOS keep it directly in your home folder, not in Documents, Desktop or Downloads: macOS asks for extra permission before background programs (like the dashboard at login) can read those folders.
@@ -116,7 +116,7 @@ In Settings > Routines, choose Run now on JobHunt - Applications and follow it i
 
 ## 9. Daily use
 
-- **Dashboard:** http://127.0.0.1:8765 (`JobHunt OS.bat` on Windows, `JobHunt OS.command` on macOS). Review resumes (approve, reject, request a change), answer queued questions, follow your pipeline and inbox.
+- **Dashboard:** http://127.0.0.1:8765 (`Proxa.bat` on Windows, `Proxa.command` on macOS). Review resumes (approve, reject, request a change), answer queued questions, follow your pipeline and inbox.
 - **Chat:** in the JobHunt project say "review resumes" to review and answer questions in a conversation (prompts/resume_review.md).
 - **Phone (required):** the dashboard on your phone, privately over Tailscale on Windows or macOS, is where you review resumes and answer questions while you are away: [phone-access.md](phone-access.md). Set it up before the first run.
 

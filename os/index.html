@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>JobHunt</title>
+<title>Proxa</title>
 <!-- Home screen install: opens full screen, without the browser bars. -->
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icon.svg?v=2" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icon-180.png?v=2">
+<link rel="icon" href="/icon.svg?v=6" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png?v=6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="JobHunt">
+<meta name="apple-mobile-web-app-title" content="Proxa">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" id="themeColor" content="#1a1a18">
 <meta name="color-scheme" content="dark light">
@@ -1007,13 +1007,13 @@
 </style>
 <style id="restraint">
   /* ===== Restraint pass (impeccable, 2026-12-01) =====
-     One accent, used only for primary actions and keyboard focus. Everything else is ink on warm paper.
+     One accent (Proxa vermilion), used only for primary actions and keyboard focus. Everything else is ink on warm paper.
      Status colors stay, but only where a status needs attention: amber (waiting), red (failed), green (done). */
   :root, :root:not([data-theme="dark"]) {
     --bg: #f7f6f3; --surface: #ffffff; --subtle: #efede8; --hover: #f2f0eb;
     --border: #e6e3dc; --border-strong: #cfcbc1;
     --text: #1c1b18; --text-2: #4d4a43; --text-3: #6b675f;
-    --accent: #4338ca; --accent-ink: #4338ca; --accent-bg: #eceafb; --on-accent: #ffffff;
+    --accent: #c43b1c; --accent-ink: #b8361a; --accent-bg: #fbe9e4; --on-accent: #ffffff; /* Proxa vermilion (brand/proxa/GUIDELINES.md), text-safe shades */
     --wait: #b45309; --hand: #b45309; --good: #15803d; --bad: #b91c1c; --neutral: #6b675f;
     --sent: #6b675f; --reach: #6b675f; --reply: #4d4a43;
     --applied: var(--sent); --reached: var(--reach); --replied: var(--reply); --assessment: var(--wait);
@@ -1025,7 +1025,7 @@
     --bg: #131312; --surface: #1a1a18; --subtle: #232321; --hover: #1f1f1d;
     --border: #2d2c29; --border-strong: #403e39;
     --text: #f1efe9; --text-2: #c2beb4; --text-3: #9c978b;
-    --accent: #5cc4b8; --accent-ink: #5cc4b8; --accent-bg: #16302d; --on-accent: #0c1a18;
+    --accent: #ee5a3b; --accent-ink: #ee5a3b; --accent-bg: #3a1a12; --on-accent: #1a0c08; /* Proxa vermilion, lifted for dark */
     --wait: #f0b24a; --hand: #f0b24a; --good: #6ed08a; --bad: #f28b82; --neutral: #9c978b;
     --sent: #9c978b; --reach: #9c978b; --reply: #c2beb4;
   }
@@ -1524,6 +1524,9 @@
   .qi:has(> .btn) > .btn { margin: 0 0 12px 14px; }
   .qi:has(> .btn) > .btn ~ .btn { margin-left: 0; }
   /* The logo is the app icon itself. */
+  /* The Proxa wordmark is drawn lettering (brand/proxa), never typed; it takes the text colour of the theme. */
+  /* The p descender sits below the box, so the letters look high: nudge down to centre the x-height on the icon. */
+  .brand .wordmark { display: block; height: 17px; width: auto; color: var(--text); position: relative; top: 2.5px; }
   .logo { background: none; box-shadow: none; border-radius: 8px; object-fit: contain; flex: none; display: block; }
   .logo-dark, :root[data-theme="dark"] .logo-light { display: none; }
   :root[data-theme="dark"] .logo-dark { display: block; }
@@ -1602,7 +1605,7 @@
 <body>
 <div class="app">
   <aside class="side">
-    <div class="brand"><img class="logo logo-light" src="/icon-light.svg" width="30" height="30" alt=""><img class="logo logo-dark" src="/icon-dark.svg" width="30" height="30" alt=""><div class="bt"><b>JobHunt</b></div></div>
+    <div class="brand"><img class="logo logo-light" src="/icon-light.svg?v=6" width="30" height="30" alt=""><img class="logo logo-dark" src="/icon-dark.svg?v=6" width="30" height="30" alt=""><div class="bt"><svg class="wordmark" role="img" aria-label="Proxa" viewBox="0 80 587.28 168"><path fill="currentColor" d="M0 80H24V248H0ZM0 140.0A60 60 0 1 1 120 140.0A60 60 0 1 1 0 140.0ZM24 140.0A36 36 0 1 0 96 140.0A36 36 0 1 0 24 140.0ZM140 80H164V200H140ZM140 140.0A60 60 0 0 1 200 80V104A36 36 0 0 0 164 140.0ZM218 140.0A60 60 0 1 1 338 140.0A60 60 0 1 1 218 140.0ZM242 140.0A36 36 0 1 0 314 140.0A36 36 0 1 0 242 140.0ZM352 80H384L453.28 200H421.28ZM421.28 80H453.28L384 200H352ZM467.28 140.0A60 60 0 1 1 587.28 140.0A60 60 0 1 1 467.28 140.0ZM491.28 140.0A36 36 0 1 0 563.28 140.0A36 36 0 1 0 491.28 140.0ZM563.28 80H587.28V200H563.28Z"/></svg></div></div>
     <!-- Phones: the bottom bar keeps Home, Needs you, Applications, Leads and Aside. Pages that add-ons add (os/addons) are marked data-more and hidden on a phone. -->
     <nav class="tabs" aria-label="Pages">
       <button class="nav on" data-page="home"><span class="ic" data-ic="house"></span><span class="lbl">Home</span></button>
@@ -1996,7 +1999,7 @@ async function load() {
   }
   if (!fresh) {
     $("liveDot").classList.add("off");
-    $("updated").textContent = fetchError || "Offline. Start JobHunt";
+    $("updated").textContent = fetchError || "Offline. Start Proxa";
   } else {
     DATA = fresh;
     try {
@@ -2287,7 +2290,7 @@ async function toggleNotify() {
     } else {
       if (await Notification.requestPermission() !== "granted") { toast("Allow notifications for this site in the browser settings first"); await refreshPushState(); return; }
       const k = await fetch("/api/push-key", { cache: "no-store" });
-      if (!k.ok) { toast("Push is not set up on the server: pip install pywebpush, then restart JobHunt"); return; }
+      if (!k.ok) { toast("Push is not set up on the server: pip install pywebpush, then restart Proxa"); return; }
       const made = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlKey((await k.json()).key) });
       const res = await fetch("/api/push-subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subscription: made.toJSON() }) });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.status);

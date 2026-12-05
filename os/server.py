@@ -1,4 +1,4 @@
-"""JobHunt: local dashboard server for the JobHunt folder.
+"""Proxa: local dashboard server for the JobHunt folder.
 
 Reads the routines' logs (tracker.csv, inbox.csv, and outreach/outreach.csv if present) on every
 request, serves per-job files from applications/, and stores dashboard edits in
@@ -2695,7 +2695,7 @@ def status_message(d):
     """The notification text for the phone, from build_data()."""
     a, st = d["agent"], d["stats"]
     lr = a.get("last_row") or {}
-    title = {"running": "JobHunt: agent is applying", "quiet": "JobHunt: agent may be stuck"}.get(a["state"], "JobHunt: agent is idle")
+    title = {"running": "Proxa: agent is applying", "quiet": "Proxa: agent may be stuck"}.get(a["state"], "Proxa: agent is idle")
     open_jobs = [j for j in d["jobs"] if not (j.get("override") or {}).get("archived")]  # same rule as the dashboard's Needs you
     review = sum(1 for j in open_jobs if j["status"] in ("REVIEW", "QUESTIONS"))
     manual = sum(1 for j in open_jobs if j["status"] == "LIKED-MANUAL")
@@ -2786,7 +2786,7 @@ def main():
     for hook in STARTUP_HOOKS:
         hook()
     threading.Thread(target=push_loop, daemon=True).start()
-    print(f"JobHunt running at {url} (Ctrl+C to stop)")
+    print(f"Proxa running at {url} (Ctrl+C to stop)")
     if open_browser:
         webbrowser.open(url)
     try:

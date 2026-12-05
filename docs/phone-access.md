@@ -11,7 +11,7 @@ flowchart LR
   phone["Your phone<br/>Tailscale app"]
   subgraph pc["Your computer"]
     ts["Tailscale serve<br/>https://your-pc.your-tailnet.ts.net:8443"]
-    dash["JobHunt OS dashboard<br/>127.0.0.1:8765"]
+    dash["Proxa dashboard<br/>127.0.0.1:8765"]
     aside["Aside"]
   end
   phone -- "private tailnet (encrypted)" --> ts
@@ -37,7 +37,7 @@ alias tailscale=/Applications/Tailscale.app/Contents/MacOS/Tailscale
 
 ## 2. Dashboard on your phone
 
-The dashboard must be running on the computer (`JobHunt OS.bat` on Windows, `JobHunt OS.command` on macOS, or started at login as SETUP.md step 12 describes).
+The dashboard must be running on the computer (`Proxa.bat` on Windows, `Proxa.command` on macOS, or started at login as SETUP.md step 12 describes).
 
 1. Share it on your tailnet, on port 8443. Same command on Windows and macOS:
    ```bash
@@ -71,7 +71,7 @@ If you use more than one Aside profile, put the one the CLI should use on the fi
 |---|---|
 | The `ts.net` address does not open on the phone | Turn Tailscale on in the phone app; check `tailscale status` lists both devices and both use the same account. |
 | `tailscale serve` asks to enable HTTPS | Open the link it prints (or the admin console DNS page) and enable MagicDNS and HTTPS Certificates. |
-| The page opens but says it cannot reach JobHunt OS | The dashboard is not running on the computer: start it, then reload. |
+| The page opens but says it cannot reach Proxa | The dashboard is not running on the computer: start it, then reload. |
 | Resume images do not show on the phone | Install poppler (`pdftoppm`); on Windows check the pdflatex path in profile/config.md. |
 | The dashboard answers `{"error": "forbidden"}` | You opened it by the computer's Tailscale IP (100.x.x.x). Use the `https://...ts.net:8443` name from `tailscale serve status`. |
 | The Aside page says Aside is not running | Open the Aside app on the computer, then refresh. |

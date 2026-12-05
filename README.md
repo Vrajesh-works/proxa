@@ -1,6 +1,9 @@
 <div align="center">
 
-# JobHunt OS
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/proxa-horizontal-reversed.svg">
+  <img src="docs/brand/proxa-horizontal.svg" alt="Proxa" width="300">
+</picture>
 
 **An AI job search assistant that runs in the Aside browser.**
 It finds matching jobs on the sites you choose, writes a tailored one-page LaTeX resume for each one, fills and submits the application with answers you approved, and tracks every reply in a local dashboard.
@@ -12,8 +15,8 @@ It finds matching jobs on the sites you choose, writes a tailored one-page LaTeX
 
 <table>
 <tr>
-<td width="72%"><img src="docs/dashboard-desktop.png" alt="JobHunt OS on a computer (demo data)"></td>
-<td width="28%"><img src="docs/dashboard-mobile.png" alt="JobHunt OS on a phone (demo data)"></td>
+<td width="72%"><img src="docs/dashboard-desktop.png" alt="Proxa on a computer (demo data)"></td>
+<td width="28%"><img src="docs/dashboard-mobile.png" alt="Proxa on a phone (demo data)"></td>
 </tr>
 </table>
 
@@ -50,7 +53,7 @@ It finds matching jobs on the sites you choose, writes a tailored one-page LaTeX
 | **Lets you review first** (optional) | With resume review on, every resume waits for your approve, reject or "change this" before it is submitted, from the dashboard or a chat, even from your phone. |
 | **Tracks responses** | A read-only inbox routine logs confirmations, assessments, interviews, offers and rejections from your inboxes, and moves each job along your pipeline. |
 | **Finds leads for you** | The Leads page lists fresh jobs from public employer feeds and LinkedIn hiring posts, filtered by your config. Add any lead to the apply queue in one tap, and copy a short LinkedIn note to send yourself. |
-| **Shows it all in one place** | JobHunt OS, a local dashboard with five pages: Home (today's progress), Needs you, Leads, Applications (every job with its resume) and Aside. Light and dark mode, and a phone layout you reach over Tailscale. |
+| **Shows it all in one place** | Proxa, a local dashboard with five pages: Home (today's progress), Needs you, Leads, Applications (every job with its resume) and Aside. Light and dark mode, and a phone layout you reach over Tailscale. |
 
 ## How it works
 
@@ -77,7 +80,7 @@ flowchart LR
     leads["Leads<br/>fresh jobs, LinkedIn notes,<br/>LinkedIn posts"]
   end
 
-  subgraph dashboard["JobHunt OS on your computer, 127.0.0.1:8765"]
+  subgraph dashboard["Proxa on your computer, 127.0.0.1:8765"]
     pages["Home, Needs you, Leads,<br/>Applications, Aside"]
     addons["os/addons/<br/>optional private pages"]
   end
@@ -175,12 +178,12 @@ You also need an account on each job site you pick, and an email inbox for appli
 1. **Install Aside**, sign in, import your browser data, and connect a Claude model ([guide, steps 1 to 3](docs/aside-setup.md#1-install-aside)).
 2. **Clone the repo** into your home folder:
    ```bash
-   git clone https://github.com/Vrajesh-works/jobhunt-os.git ~/JobHunt
+   git clone https://github.com/Vrajesh-works/proxa.git ~/JobHunt
    ```
 3. **Open it in Aside** as a Project named JobHunt, and copy `skills/resume-writer` into Aside's user skills folder ([steps 4 and 5](docs/aside-setup.md#4-get-jobhunt-and-make-it-a-project)).
 4. **Run setup.** In a chat in that project, say: *"Read SETUP.md and follow it."* The agent checks your tools, asks which job sites to use, reads your resume, interviews you, and creates your private files.
 5. **Schedule the two routines** from that chat and watch the first run ([steps 7 and 8](docs/aside-setup.md#7-create-the-two-routines)).
-6. **Open the dashboard:** `JobHunt OS.bat` (Windows) or `JobHunt OS.command` (macOS), at http://127.0.0.1:8765.
+6. **Open the dashboard:** `Proxa.bat` (Windows) or `Proxa.command` (macOS), at http://127.0.0.1:8765.
 7. **Set up phone access (required).** Install Tailscale on the computer and the phone, run `tailscale serve --bg --https=8443 http://127.0.0.1:8765`, and open the printed address on your phone ([guide](docs/phone-access.md)). Resume reviews and questions reach you there.
 
 ## Daily workflow
@@ -222,12 +225,12 @@ JobHunt/
 ├── skills/
 │   └── resume-writer/         # Resume research, writing and ATS review (Aside user skill)
 ├── profile/                   # Your private files; only *.example.* templates are shared
-├── os/                        # JobHunt OS dashboard (server.py + index.html, stdlib only)
+├── os/                        # Proxa dashboard (server.py + index.html, stdlib only)
 │   └── addons/                # Optional private add-ons, gitignored, loaded if present
 ├── tools/                     # jh.py: the harness the routines call (locks, claims, resume checks, run log)
 ├── docs/                      # Aside setup, phone access (Tailscale), screenshot
-├── JobHunt OS.bat             # Open the dashboard on Windows
-├── JobHunt OS.command         # Open the dashboard on macOS
+├── Proxa.bat             # Open the dashboard on Windows
+├── Proxa.command         # Open the dashboard on macOS
 │
 │   created on your machine, never committed:
 ├── applications/              # One folder per job: JD, research, resume.tex, PDF, review.md
@@ -284,4 +287,4 @@ Issues and pull requests are welcome. A few conventions:
 
 ## Disclaimer
 
-JobHunt OS acts in your name on job sites and employer portals. You are responsible for what it submits and for following each site's terms of use. Review your answer bank and the first applications closely, and keep resume review on until you trust the results.
+Proxa acts in your name on job sites and employer portals. You are responsible for what it submits and for following each site's terms of use. Review your answer bank and the first applications closely, and keep resume review on until you trust the results.

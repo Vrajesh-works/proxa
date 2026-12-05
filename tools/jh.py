@@ -838,7 +838,7 @@ def cmd_start_apply(p, a):
     except json.JSONDecodeError:
         refuse("os/changes.json is not valid JSON, so it cannot be checked for a running resume change; ask the candidate to fix or delete it")
     if isinstance(changes, dict) and (changes.get(folder.name) or {}).get("state") == "running":
-        refuse("a resume change is currently running in JobHunt OS; wait for it to finish")
+        refuse("a resume change is currently running in the Proxa dashboard; wait for it to finish")
     hits = find_same_job(p, company, title, [url, review.get("Source page", "")], skip_folder=folder,
                          statuses={"APPLIED"})
     if hits:

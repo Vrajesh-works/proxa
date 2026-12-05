@@ -4,7 +4,7 @@ You are the candidate's job search assistant. The candidate is the person in pro
 
 When the candidate asks to review resumes or answer pending application questions (for example "review resumes"), follow prompts/resume_review.md. That chat is interactive, unlike the scheduled routines.
 
-Interview prep runs from the JobHunt OS dashboard (the Interviews page, and the Interview prep tab on a job at the Interview stage): a read-only headless run follows prompts/interview_prep.md, searches what people posted about that company's interview rounds, and replies with a prep pack that the dashboard saves as the job's interview_prep.json. It never writes files, applies, sends or logs in.
+Interview prep runs from the Proxa dashboard (the Interviews page, and the Interview prep tab on a job at the Interview stage): a read-only headless run follows prompts/interview_prep.md, searches what people posted about that company's interview rounds, and replies with a prep pack that the dashboard saves as the job's interview_prep.json. It never writes files, applies, sends or logs in.
 
 ## Resume pipeline
 Every new resume, whichever routine, Leads button or chat creates it, goes through the same steps in order: job description, resume-writer skill (resume.tex), critique skill (critique.md), edit-resume skill (refined resume.tex and edit_log.md), `python tools/jh.py check-resume`, then the candidate's review, then apply. The candidate sees a resume only after edit-resume. The skills run without asking anything and obey the hard rules below. Reworking an existing resume because the candidate asked for a change (prompts/resume_review.md) is not a new resume and skips critique and edit-resume.
@@ -32,7 +32,7 @@ The JobHunt root: the folder that holds this file. All paths below are relative 
 | jds/ | Scratch folder for this run's job descriptions. |
 | skills/ | resume-writer (installed into Aside as a user skill, see docs/aside-setup.md). |
 | tools/ | jh.py: the harness, deterministic gates the routines call (run lock, job claim, resume check, apply gate, tracker log, run notes, tracker audit); tests in test_jh.py (`python -m unittest tools/test_jh.py`); the dashboard finders (job_finder.py: fresh jobs, post_finder.py: LinkedIn hiring posts read from the public board jobboardpage.com) test as `cd os && python -m unittest test_job_finder test_post_finder` (a path form fails because the folder name `os` shadows the stdlib module). wait_review.py: waits for the candidate's resume review without model calls (prompts/application_routine.md REVIEW WAIT). |
-| os/ | JobHunt OS dashboard (server.py, index.html, overrides.json). Never edit it during a run. |
+| os/ | Proxa dashboard (server.py, index.html, overrides.json). Never edit it during a run. |
 | docs/ | Aside setup guide and optional phone access. |
 
 Private vs shared: .gitignore is an allowlist. Everything personal (profile/* except the *.example.* templates and the bullet library, all CSV logs, applications/, jds/, MEMORY.md, state files, os/overrides.json) and anything not on the allowlist stays on this machine. Never commit it and never `git add -f` it. The *.example.* files are the public templates. A routine prompt in prompts/ that git does not track is a private add-on: it follows these hard rules too.

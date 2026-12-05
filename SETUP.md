@@ -95,11 +95,11 @@ Build a test resume to prove the toolchain works: fill profile/resume_template.t
 
 ## Step 12: Dashboard
 Start it and confirm http://127.0.0.1:8765 greets the user by first name:
-- Windows: double-click `JobHunt OS.bat` (or run `python os/server.py`).
-- macOS: run `chmod +x "JobHunt OS.command"` once, then double-click `JobHunt OS.command` in Finder (or run `python3 os/server.py`). If macOS blocks it the first time, Control-click it and choose Open.
+- Windows: double-click `Proxa.bat` (or run `python os/server.py`).
+- macOS: run `chmod +x "Proxa.command"` once, then double-click `Proxa.command` in Finder (or run `python3 os/server.py`). If macOS blocks it the first time, Control-click it and choose Open.
 
 Offer to start it at login, so the dashboard is always there:
-- Windows: create a shortcut in the Startup folder (`shell:startup`) named "JobHunt OS" with target `"<path to pythonw.exe>" "<JobHunt root>\os\server.py" --no-browser` and "Start in" set to the JobHunt root. `(Get-Command pythonw).Source` gives the pythonw path.
+- Windows: create a shortcut in the Startup folder (`shell:startup`) named "Proxa" with target `"<path to pythonw.exe>" "<JobHunt root>\os\server.py" --no-browser` and "Start in" set to the JobHunt root. `(Get-Command pythonw).Source` gives the pythonw path.
 - macOS: create `~/Library/LaunchAgents/com.jobhunt.os.plist` (below, with the full path from `which python3` and the real JobHunt path), then run `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.jobhunt.os.plist`.
   ```xml
   <?xml version="1.0" encoding="UTF-8"?>
