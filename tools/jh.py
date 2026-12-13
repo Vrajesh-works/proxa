@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""JobHunt harness: deterministic gates the routines run instead of trusting the model to follow a rule.
+"""Proxa harness: deterministic gates the routines run instead of trusting the model to follow a rule.
 
 Every command prints one first line that starts with OK, TAKEN, BUSY, REFUSED, FAIL or ERROR, then details.
 Exit code 0 = OK/PASS, 2 = refused by a gate (TAKEN, BUSY, REFUSED, FAIL), 1 = tool error (bad arguments).
@@ -82,6 +82,8 @@ def paths(root):
     return {
         "root": root,
         "apps": apps,
+        "manual": root / "application-manual",  # jobs applied by hand elsewhere, reported through the Proxa Manual API
+        "aliases": root / "profile" / "company_aliases.txt",
         "lock": apps / "run.lock",
         "tracker": root / "tracker.csv",
         "events": root / "runs.jsonl",
@@ -171,8 +173,103 @@ def norm_url(url):
     return re.sub(r"^https?://(www\.)?", "", url)
 
 
+US_STATES = ("AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK "
+             "OR PA RI SC SD TN TX UT VT VA WA WV WI WY").split()
+_STATE_RE = "|".join(US_STATES)
+
+
+def title_key(title):
+    """norm_title without the parts that only describe where or how the job is done: text in brackets, a trailing
+    '- Remote', 'Remote in USA' or ', Boston, MA'. 'Associate Software Engineer (remote USA)' and
+    'Associate Software Engineer' are the same job."""
+    t = re.sub(r"\([^)]*\)|\[[^\]]*\]", " ", title or "")
+    t = re.sub(r"\s+[-|:/]\s+(?:remote|hybrid|on-?site|in[- ]office)\b.*$", "", t, flags=re.I)
+    t = re.sub(r"\s+(?:remote|hybrid)\s+(?:in|-|,)\s+[A-Za-z][A-Za-z .,]*$", "", t, flags=re.I)
+    t = re.sub(r",\s*(?:remote|hybrid)\b.*$", "", t, flags=re.I)
+    t = re.sub(r"\s+[-|]\s+[A-Za-z][A-Za-z .]+,\s*(?:%s)\b.*$" % _STATE_RE, "", t)
+    t = re.sub(r",\s*[A-Za-z][A-Za-z .]+,\s*(?:%s)\b.*$" % _STATE_RE, "", t)
+    t = re.sub(r"\s+[-|]\s+(?:usa|us|united states)\s*$", "", t, flags=re.I)
+    return norm_title(t) or norm_title(title)
+
+
 def job_key(company, title):
-    return norm_company(company) + "|" + norm_title(title)
+    return norm_company(company) + "|" + title_key(title)
+
+
+_UUID = r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})"
+_ID_PATTERNS = [
+    ("li", r"linkedin\.com/(?:comm/)?jobs/view/(?:[^/?#]*?-)?(\d{6,})"),
+    ("li", r"linkedin\.com/[^#]*[?&]currentJobId=(\d{6,})"),
+    ("icims", r"icims\.com/jobs/(\d+)"),
+    ("gh", r"greenhouse\.io/[^#?]*/jobs/(\d+)"),
+    ("gh", r"[?&](?:gh_jid|token)=(\d{5,})"),
+    ("lever", r"jobs\.lever\.co/[^/]+/" + _UUID),
+    ("ashby", r"ashbyhq\.com/[^/]+/" + _UUID),
+    ("wd", r"myworkdayjobs\.com/[^#?]*_((?:[A-Za-z]{1,4}-?)?\d{3,}(?:-\d+)?)(?:[/?#]|$)"),
+    ("indeed", r"indeed\.com/[^#]*[?&]v?jk=([0-9a-f]{8,})"),
+    ("jobright", r"jobright\.ai/jobs/info/([0-9a-f]{8,})"),
+    ("sr", r"smartrecruiters\.com/[^/]+/(\d{6,})"),
+]
+
+
+def job_ids_from_url(url):
+    """Job ids inside a job URL as 'site:id' strings ('li:4498622403', 'icims:22412', 'gh:5280545007', 'wd:R-12345' ...),
+    so the same job matches even when the two URLs differ in tracking parameters, slugs or host."""
+    found = set()
+    for prefix, pattern in _ID_PATTERNS:
+        for m in re.finditer(pattern, (url or "").strip(), re.I):
+            found.add(f"{prefix}:{m.group(1).lower()}")
+    return found
+
+
+def norm_job_id(value):
+    return re.sub(r"\s+", "", str(value or "")).lower()
+
+
+# Systems whose job id says which requisition it is (2026-12-07): two postings with ids from the same
+# system that differ are different jobs, even at the same company with the same title.
+ID_SYSTEMS = {"icims", "li", "gh", "lever", "ashby", "wd", "indeed", "jobright", "sr"}
+
+
+def different_job_ids(ids_a, ids_b):
+    """True when both sides carry an id from the same system (icims, li, gh, lever, ashby, wd) and no id is shared
+    in that system, so the two are different requisitions."""
+    def by_system(ids):
+        out = {}
+        for i in ids:
+            system, _, rest = norm_job_id(i).partition(":")
+            if rest and system in ID_SYSTEMS:
+                out.setdefault(system, set()).add(norm_job_id(i))
+        return out
+    a, b = by_system(ids_a), by_system(ids_b)
+    return any(a[s] and b[s] and not (a[s] & b[s]) for s in a.keys() & b.keys())
+
+
+def alias_groups(p):
+    """profile/company_aliases.txt: one line per company known under several names, 'structure health = cotiviti'."""
+    groups = []
+    path = p.get("aliases")
+    for line in (read_text(path) if path else "").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        names = {norm_company(x) for x in re.split(r"[=,]", line)} - {""}
+        if len(names) > 1:
+            groups.append(names)
+    return groups
+
+
+def company_variants(p, company, aliases=()):
+    """The normalized names a company goes by: its own, the aliases given, and every name in an alias-file line they appear in."""
+    names = {norm_company(c) for c in [company, *(aliases or [])]} - {""}
+    groups, changed = alias_groups(p), True
+    while changed:
+        changed = False
+        for g in groups:
+            if names & g and not g <= names:
+                names |= g
+                changed = True
+    return names
 
 
 def day_of(value):
@@ -219,9 +316,9 @@ def current_run(p):
     return m.group(1) if m else "manual"
 
 
-def event(p, kind, **data):
+def event(p, etype, **data):
     """Append one line to runs.jsonl. Never fails the caller: the log is for the dashboard, not a gate."""
-    record = {"t": now().strftime("%Y-%m-%d %H:%M:%S"), "run": current_run(p), "type": kind}
+    record = {"t": now().strftime("%Y-%m-%d %H:%M:%S"), "run": current_run(p), "type": etype}
     record.update({k: v for k, v in data.items() if v not in (None, "", [], {})})
     try:
         with mutex(p["root"] / "runs.jsonl.lock"):
@@ -258,6 +355,31 @@ def lock_time(p):
         return None
 
 
+SWEEP_SOURCES = {  # active job sources a run must sweep (config.md "Job sources"); Jobright and LinkedIn are paused/removed
+    "Indeed": ("indeed",),
+    "Glassdoor": ("glassdoor",),
+    "Handshake": ("handshake",),
+    "Google Jobs": ("google",),
+    "Other sites": ("built", "simplify", "greenhouse", "ats", "other"),
+}
+
+
+def missing_sweeps(p, run):
+    """Sources with no sweep event in this run. Information only: it never blocks anything."""
+    seen = [str(e.get("source", "")).lower() for e in read_events(p) if e.get("run") == run and e.get("type") == "sweep"]
+    return [name for name, keys in SWEEP_SOURCES.items() if not any(k in src for src in seen for k in keys)]
+
+
+def cmd_sweep(p, a):
+    """Record that a job source was swept (or why not) in this run. Never a gate: it only writes the run log."""
+    status = a.status.upper()
+    event(p, "sweep", source=clean(a.source), status=status, reason=clean(a.reason), cards=a.cards or None)
+    if status in ("BLOCKED", "SKIPPED"):
+        event(p, "note", kind="site-broken" if status == "BLOCKED" else "issue",
+              text=f"Sweep {status}: {clean(a.source)}. {clean(a.reason)}")
+    return f"OK sweep {a.source} {status}"
+
+
 def cmd_lock(p, a):
     p["apps"].mkdir(exist_ok=True)
     with mutex(p["apps"] / ".lock.mutex"):
@@ -277,11 +399,22 @@ def cmd_lock(p, a):
             run = current_run(p) if p["lock"].exists() else now().strftime("R%Y%m%d-%H%M-") + secrets.token_hex(2)
             p["lock"].write_text(f"{stamp()} run={run}", encoding="utf-8")
             return f"OK run {run}"
-        event(p, "run_end")
+        run = current_run(p)
+        missing = missing_sweeps(p, run) if run != "manual" else []  # no lock held (second release): nothing to check
+        event(p, "run_end", sweeps_missing=missing)
+        if missing:
+            event(p, "note", kind="issue",
+                  text="Run ended without a logged sweep of: " + ", ".join(missing)
+                       + ". Every Applications run should sweep every active job source at least once; "
+                         "log each with jh.py sweep (DONE, BLOCKED or SKIPPED plus the reason).")
         try:
             p["lock"].unlink()
         except OSError:
             pass
+        if missing:
+            return ("OK lock released\nWARNING no sweep logged for: " + ", ".join(missing)
+                    + ". Not blocked, but recorded as an issue for the dashboard. Log sweeps with: "
+                      "python tools/jh.py sweep --source <site> --status DONE|BLOCKED|SKIPPED --reason \"...\"")
         return "OK lock released"
 
 
@@ -302,27 +435,48 @@ def folder_identity(folder):
         claim = json.loads(read_text(folder / "claim.json") or "{}")
     except json.JSONDecodeError:
         claim = {}
+    try:
+        manual = json.loads(read_text(folder / "manual.json") or "{}")  # a job applied by hand elsewhere (Proxa Manual API)
+    except json.JSONDecodeError:
+        manual = {}
+    if not isinstance(manual, dict):
+        manual = {}
     review = review_fields(folder)
-    company = claim.get("company") or review.get("Company", "")
-    title = claim.get("title") or review.get("Title", "")
-    urls = {norm_url(u) for u in (claim.get("url"), claim.get("source_page"), review.get("URL"),
-                                  review.get("Source page")) if u}
+    company = claim.get("company") or review.get("Company", "") or manual.get("company", "")
+    title = claim.get("title") or review.get("Title", "") or manual.get("title", "")
+    raw_urls = [u for u in (claim.get("url"), claim.get("source_page"), review.get("URL"), review.get("Source page"),
+                            manual.get("apply_url"), manual.get("source_url")) if u and isinstance(u, str)]
     if review.get("Jobright ID"):
-        urls.add(norm_url("https://jobright.ai/jobs/info/" + review["Jobright ID"]))
+        raw_urls.append("https://jobright.ai/jobs/info/" + review["Jobright ID"])
+    urls = {norm_url(u) for u in raw_urls}
     keys = set()
     if company or title:
-        keys.add(job_key(company, title))
+        for name in [company, *[a for a in (manual.get("company_aliases") or []) if isinstance(a, str)]]:
+            keys.add(job_key(name, title))
+    for u in raw_urls:
+        keys |= {"id:" + i for i in job_ids_from_url(u)}
+    for i in (manual.get("job_ids") or []) + (claim.get("job_ids") or []):
+        if isinstance(i, str) and i.strip():
+            keys.add("id:" + norm_job_id(i))
     # Folders made before claim.json existed: <date>_<Company>_<Role>.
     rest = re.sub(r"^\d{4}-\d{2}-\d{2}_", "", folder.name)
     keys.add("name:" + re.sub(r"[^a-z0-9]", "", rest.lower()))
     return keys, urls, (review.get("Status") or ("CLAIMED" if claim else "")).upper()
 
 
-def find_same_job(p, company, title, urls, skip_folder=None, statuses=None, days=None, folders=True):
-    """Tracker rows and job folders that are the same job. Returns a list of 'where: what' strings."""
-    key = job_key(company, title)
+def find_same_job(p, company, title, urls, skip_folder=None, statuses=None, days=None, folders=True,
+                  aliases=(), job_ids=()):
+    """Tracker rows and job folders (applications/ and application-manual/) that are the same job. Returns a list of
+    'where: what' strings. The same job means the same company (or an alias of it, see company_variants) and title
+    (see title_key), or the same URL, or the same job id (job_ids_from_url, or the job_ids given)."""
+    wanted = {c + "|" + title_key(title) for c in company_variants(p, company, aliases)} or {job_key(company, title)}
     name_key = "name:" + re.sub(r"[^a-z0-9]", "", (slug_company(company) + slug_title(title)).lower())
-    urls = {norm_url(u) for u in urls if u}
+    raw_urls = [u for u in urls if u]
+    urls = {norm_url(u) for u in raw_urls}
+    ids = {norm_job_id(i) for i in job_ids if i}
+    for u in raw_urls:
+        ids |= job_ids_from_url(u)
+    wanted_keys = wanted | {name_key} | {"id:" + i for i in ids}
     cutoff = (now() - timedelta(days=days)).strftime("%Y-%m-%d") if days else ""
     hits = []
     for row in read_tracker(p):
@@ -333,19 +487,40 @@ def find_same_job(p, company, title, urls, skip_folder=None, statuses=None, days
             continue
         if cutoff and day_of(row.get("Run time")) and day_of(row.get("Run time")) < cutoff:
             continue
-        if norm_url(row.get("URL")) in urls or job_key(row.get("Company"), row.get("Title")) == key:
+        row_url = row.get("URL")
+        row_ids = job_ids_from_url(row_url)
+        if norm_url(row_url) in urls or (ids and ids & row_ids):
+            same = True
+        elif different_job_ids(ids, row_ids):
+            same = False  # same company and title but another requisition
+        else:
+            same = job_key(row.get("Company"), row.get("Title")) in wanted
+        if same:
             hits.append(f"tracker.csv: {status} {row.get('Run time', '')} {row.get('Company', '')} - {row.get('Title', '')}")
-    if folders and p["apps"].is_dir():
-        for folder in sorted(p["apps"].iterdir()):
-            if not folder.is_dir() or (skip_folder and folder.resolve() == Path(skip_folder).resolve()):
+    if folders:
+        arch = p["apps"] / "_archive_legacy"
+        manual = p.get("manual")
+        scan = []
+        for root_dir, label in ((p["apps"], "applications"), (arch, "applications"), (manual, "application-manual")):
+            if root_dir and Path(root_dir).is_dir():
+                scan += [(f, label) for f in sorted(Path(root_dir).iterdir())]
+        for folder, label in scan:
+            if not folder.is_dir() or folder.name == "_archive_legacy" or (skip_folder and folder.resolve() == Path(skip_folder).resolve()):
                 continue
             if cutoff and re.match(r"^\d{4}-\d{2}-\d{2}_", folder.name) and folder.name[:10] < cutoff:
                 continue
             keys, furls, fstatus = folder_identity(folder)
             if statuses and fstatus not in statuses:
                 continue
-            if key in keys or name_key in keys or (urls & furls):
-                hits.append(f"applications/{folder.name} ({fstatus or 'no review.md'})")
+            fids = {k[3:] for k in keys if k.startswith("id:")}
+            if (urls & furls) or (ids and ids & fids):
+                same = True
+            elif different_job_ids(ids, fids):
+                same = False
+            else:
+                same = bool(keys & wanted_keys)
+            if same:
+                hits.append(f"{label}/{folder.name} ({fstatus or 'no review.md'})")
     return hits
 
 
@@ -354,15 +529,20 @@ def cmd_claim(p, a):
         raise SystemExit("ERROR claim needs --company, --title and --url")
     p["apps"].mkdir(exist_ok=True)
     with mutex(p["apps"] / ".claim.mutex"):
-        # --candidate-added: a job he added to Leads or the queue may be claimed even when it was
+        # --candidate-added: a job the candidate added to Leads or the queue may be claimed even when it was
         # logged SKIPPED or LIKED-MANUAL before. Only a job already APPLIED, or one waiting in an open review
         # folder (PENDING, QUESTIONS, APPROVED), blocks the claim.
+        # --reapply (2026-12-04): the candidate withdrew an application and asked to apply again. Only an open review
+        # folder (PENDING, QUESTIONS, APPROVED) blocks it; the old APPLIED row and folder do not. The new folder
+        # gets a reapply.txt marker and a _reapply name, and still needs their APPROVED in the dashboard.
+        reapply = bool(getattr(a, "reapply", False))
         hits = find_same_job(p, a.company, a.title, [a.url, a.source_page], days=SAME_JOB_DAYS,
-                             statuses=({"APPLIED", "PENDING", "QUESTIONS", "APPROVED"} if getattr(a, "candidate_added", False) else None))
+                             statuses=({"PENDING", "QUESTIONS", "APPROVED"} if reapply else
+                                       {"APPLIED", "PENDING", "QUESTIONS", "APPROVED"} if getattr(a, "candidate_added", False) else None))
         if hits:
             event(p, "claim_taken", company=a.company, title=a.title, url=a.url, why=hits[0])
             raise Gate("TAKEN same job already handled: pass over it, do not log it again\n" + "\n".join(hits[:5]))
-        name = f"{now():%Y-%m-%d}_{slug_company(a.company)}_{slug_title(a.title)}"
+        name = f"{now():%Y-%m-%d}_{slug_company(a.company)}_{slug_title(a.title)}" + ("_reapply" if reapply else "")
         folder = p["apps"] / name
         try:
             folder.mkdir()
@@ -372,6 +552,8 @@ def cmd_claim(p, a):
                  "source": a.source.strip(), "source_page": a.source_page.strip(), "claimed": stamp(),
                  "run": current_run(p)}
         (folder / "claim.json").write_text(json.dumps(claim, indent=1, ensure_ascii=False), encoding="utf-8")
+        if reapply:
+            (folder / "reapply.txt").write_text("Applied again at the candidate's request after they withdrew the first application (" + stamp() + ").\n", encoding="utf-8")
     event(p, "claim", folder=name, company=a.company, title=a.title, url=a.url, source=a.source)
     return f"OK claimed applications/{name}"
 
@@ -637,7 +819,14 @@ def check_resume(p, folder, build=True, hard_only=False):
     t_secs, r_secs = sections(template), sections(body)
     head_t = template.split("\\section", 1)[0]
     head_r = body.split("\\section", 1)[0]
+    mail_override = ""
+    try:
+        mail_override = (folder / "email_override.txt").read_text(encoding="utf-8").strip()
+    except OSError:
+        pass
     for fact in re.findall(r"\\href\{([^}]*)\}", head_t) + re.findall(r"\d{3}-\d{3}-\d{4}", head_t):
+        if mail_override and fact.startswith("mailto:"):
+            fact = "mailto:" + mail_override  # the candidate chose another application email for this job (email_override.txt)
         if fact not in head_r:
             hard(f"contact detail from the template is missing or changed in the heading: {fact}")
     name = re.search(r"\\scshape\s+([^}]+)\}", head_t)
@@ -813,6 +1002,39 @@ def cmd_check_resume(p, a):
 
 # ---------------------------------------------------------------- start-apply
 
+def cmd_batch_approve(p, a):
+    """Overnight batch (candidate instruction): approve a PENDING resume without waiting for the candidate, only inside the window written in
+    config.md ('Overnight auto apply until: <date time>') and only for a job claimed with source 'Overnight batch' whose resume passes every check."""
+    cfg = read_config(p)
+    until = cfg.get("overnight auto apply until", "")
+    m = re.match(r"\s*(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})", until)
+    if not m:
+        raise Gate("REFUSED no overnight auto apply window is set in config.md")
+    end = datetime.strptime(m[1] + " " + m[2], "%Y-%m-%d %H:%M")
+    if datetime.now() >= end:
+        raise Gate("REFUSED the overnight auto apply window ended " + m[1] + " " + m[2] + ": the candidate must approve resumes again")
+    folder = resolve_folder(p, a.folder)
+    try:
+        claim = json.loads(read_text(folder / "claim.json") or "{}")
+    except json.JSONDecodeError:
+        claim = {}
+    if "overnight batch" not in (claim.get("source", "") + " " + read_text(folder / "review.md")[:800]).lower():
+        raise Gate("REFUSED this job was not claimed with source 'Overnight batch'")
+    review = review_fields(folder)
+    if review.get("Status", "").upper() != "PENDING":
+        raise Gate("REFUSED review.md Status is " + (review.get("Status", "") or "missing") + ", not PENDING")
+    problems, _ = check_resume(p, folder, build=False, hard_only=False)
+    if problems:
+        raise Gate("REFUSED the resume does not pass every check\n" + format_problems(problems))
+    if not set_review_status(folder, "APPROVED"):
+        raise Gate("REFUSED could not set the status")
+    with mutex(folder / ".review.mutex"):
+        text = read_text(folder / "review.md").rstrip("\n") + f"\nApproved: {stamp()} by the candidate's overnight batch instruction (config.md, until {m[1]} {m[2]})\n"
+        (folder / "review.md").write_text(text, encoding="utf-8", newline="")
+    event(p, "batch_approve", folder=folder.name)
+    return "OK approved by the overnight batch instruction: " + folder.name
+
+
 def cmd_start_apply(p, a):
     folder = resolve_folder(p, a.folder)
     cfg = read_config(p)
@@ -839,7 +1061,7 @@ def cmd_start_apply(p, a):
         refuse("os/changes.json is not valid JSON, so it cannot be checked for a running resume change; ask the candidate to fix or delete it")
     if isinstance(changes, dict) and (changes.get(folder.name) or {}).get("state") == "running":
         refuse("a resume change is currently running in the Proxa dashboard; wait for it to finish")
-    hits = find_same_job(p, company, title, [url, review.get("Source page", "")], skip_folder=folder,
+    hits = [] if (folder / "reapply.txt").exists() else find_same_job(p, company, title, [url, review.get("Source page", "")], skip_folder=folder,
                          statuses={"APPLIED"})
     if hits:
         refuse("already applied: " + hits[0] + "\nSet this folder's review.md to CLOSED with jh.py log (status SKIPPED, 'Already applied').")
@@ -898,10 +1120,14 @@ def build_row(p, r):
 
     pdf = clean(r.get("pdf") or r.get("resume_pdf"))
     if status == "APPLIED":
+        # A job applied by hand elsewhere (folder under application-manual/ with manual.json) may have no resume PDF.
+        manual = bool(folder and (folder / "manual.json").is_file())
         if not pdf and folder:
             cfg = read_config(p)
-            pdf = str((folder / cfg.get("resume pdf file name", "Resume.pdf")).relative_to(p["root"]))
-        if not pdf or not (p["root"] / pdf).is_file():
+            candidate = folder / cfg.get("resume pdf file name", "Resume.pdf")
+            if candidate.is_file() or not manual:
+                pdf = str(candidate.resolve().relative_to(Path(p["root"]).resolve()))
+        if (pdf or not manual) and (not pdf or not (p["root"] / pdf).is_file()):
             raise Gate(f"REFUSED APPLIED needs the uploaded resume PDF (pdf or folder); not found: {pdf or '(none)'}")
         if len(clean(r.get("confirmation"))) < 10:
             raise Gate("REFUSED APPLIED needs confirmation: the confirmation page text you saw after submitting")
@@ -1048,7 +1274,7 @@ def audit(p):
             issues["finish_notes"].append(label)
         if status == "APPLIED":
             pdf = row.get("Resume PDF") or ""
-            if not pdf.lower().endswith(".pdf"):
+            if not pdf.lower().endswith(".pdf") and not (row.get("Notes") or "").startswith("Manual"):
                 issues["applied_no_pdf"].append(label)
             k = job_key(row.get("Company"), row.get("Title"))
             if k in seen:
@@ -1086,7 +1312,7 @@ def cmd_prompt_sync(p, a):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--root", default="", help="JobHunt folder (tests only)")
+    ap.add_argument("--root", default="", help="Proxa folder (tests only)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("lock")
@@ -1095,6 +1321,7 @@ def main(argv=None):
 
     s = sub.add_parser("claim")
     s.add_argument("--candidate-added", action="store_true", help="a job the candidate added: take it even if it was logged SKIPPED before")
+    s.add_argument("--reapply", action="store_true", help="the candidate withdrew an applied job and asked to apply again: new _reapply folder, still needs their APPROVED")
     s.add_argument("--company", required=True)
     s.add_argument("--title", required=True)
     s.add_argument("--url", required=True)
@@ -1108,6 +1335,8 @@ def main(argv=None):
     s = sub.add_parser("start-apply")
     s.add_argument("folder")
 
+    s = sub.add_parser("batch-approve")
+    s.add_argument("folder")
 
     s = sub.add_parser("log")
     s.add_argument("--file", help="JSON file with one row object or a list of them")
@@ -1118,6 +1347,12 @@ def main(argv=None):
     s = sub.add_parser("note")
     s.add_argument("text")
     s.add_argument("--kind", default="info", choices=("info", "issue", "site-broken"))
+
+    s = sub.add_parser("sweep")
+    s.add_argument("--source", required=True)
+    s.add_argument("--status", required=True, choices=("DONE", "BLOCKED", "SKIPPED", "done", "blocked", "skipped"))
+    s.add_argument("--reason", default="")
+    s.add_argument("--cards", type=int, default=0)
 
     s = sub.add_parser("audit")
     s.add_argument("--json", action="store_true")
@@ -1131,8 +1366,8 @@ def main(argv=None):
     except SystemExit as e:
         return 0 if e.code == 0 else 1
     p = paths(Path(a.root).resolve() if a.root else ROOT)
-    handler = {"lock": cmd_lock, "claim": cmd_claim, "check-resume": cmd_check_resume, "start-apply": cmd_start_apply,
-               "log": cmd_log, "note": cmd_note, "audit": cmd_audit, "prompt-sync": cmd_prompt_sync}[a.cmd]
+    handler = {"lock": cmd_lock, "claim": cmd_claim, "check-resume": cmd_check_resume, "start-apply": cmd_start_apply, "batch-approve": cmd_batch_approve,
+               "log": cmd_log, "note": cmd_note, "sweep": cmd_sweep, "audit": cmd_audit, "prompt-sync": cmd_prompt_sync}[a.cmd]
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     try:

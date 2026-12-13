@@ -73,7 +73,7 @@ flowchart LR
   mail["Your inbox<br/>Gmail, Outlook"]
   feeds["Public employer feeds<br/>and LinkedIn hiring posts"]
 
-  subgraph folder["JobHunt folder (your private files)"]
+  subgraph folder["Proxa folder (your private files)"]
     profile["profile/<br/>config, resume template,<br/>projects, answer bank"]
     apps["applications/<br/>JD, research, resume.tex,<br/>PDF, review.md"]
     logs["tracker.csv<br/>inbox.csv<br/>runs.jsonl"]
@@ -114,13 +114,13 @@ flowchart LR
 
 ## Built for Aside
 
-JobHunt is a set of plain-text instructions (prompts, a skill, rules) plus a small local dashboard. [Aside](https://aside.com) is what runs it: an AI browser for macOS and Windows whose agent can use your own signed-in browser, your files and a scheduler.
+Proxa is a set of plain-text instructions (prompts, a skill, rules) plus a small local dashboard. [Aside](https://aside.com) is what runs it: an AI browser for macOS and Windows whose agent can use your own signed-in browser, your files and a scheduler.
 
-| JobHunt needs | How Aside provides it |
+| Proxa needs | How Aside provides it |
 |---|---|
 | Use job sites and email as you | Your Aside browser profile, already signed in (import your cookies once) |
 | Sign in to employer portals | Aside Password Manager fills logins; the agent never sees the passwords |
-| Read and write the JobHunt folder | An Aside Project whose folder is the JobHunt folder |
+| Read and write the Proxa folder | An Aside Project whose folder is the Proxa folder |
 | Tailored resumes | The resume-writer skill, installed as an Aside user skill |
 | Run on a schedule | Two Aside Routines (the free plan allows 3) |
 | Tell you when something needs you | Aside notifications |
@@ -178,9 +178,9 @@ You also need an account on each job site you pick, and an email inbox for appli
 1. **Install Aside**, sign in, import your browser data, and connect a Claude model ([guide, steps 1 to 3](docs/aside-setup.md#1-install-aside)).
 2. **Clone the repo** into your home folder:
    ```bash
-   git clone https://github.com/Vrajesh-works/proxa.git ~/JobHunt
+   git clone https://github.com/Vrajesh-works/proxa.git ~/Proxa
    ```
-3. **Open it in Aside** as a Project named JobHunt, and copy `skills/resume-writer` into Aside's user skills folder ([steps 4 and 5](docs/aside-setup.md#4-get-jobhunt-and-make-it-a-project)).
+3. **Open it in Aside** as a Project named Proxa, and copy `skills/resume-writer` into Aside's user skills folder ([steps 4 and 5](docs/aside-setup.md#4-get-proxa-and-make-it-a-project)).
 4. **Run setup.** In a chat in that project, say: *"Read SETUP.md and follow it."* The agent checks your tools, asks which job sites to use, reads your resume, interviews you, and creates your private files.
 5. **Schedule the two routines** from that chat and watch the first run ([steps 7 and 8](docs/aside-setup.md#7-create-the-two-routines)).
 6. **Open the dashboard:** `Proxa.bat` (Windows) or `Proxa.command` (macOS), at http://127.0.0.1:8765.
@@ -214,7 +214,7 @@ Your answers to application questions live in `profile/answer_bank.md`; your rea
 ## Project structure
 
 ```text
-JobHunt/
+Proxa/
 ├── AGENTS.md                  # Rules every routine follows (CLAUDE.md points here)
 ├── SETUP.md                   # The setup interview the agent runs
 ├── prompts/

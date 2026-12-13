@@ -1,5 +1,5 @@
 ---
-description: Critique a tailored resume (resume.tex) against its job description for the JobHunt routine: 8-part score, AI scan, ranked fixes. Writes critique.md in the job folder.
+description: Critique a tailored resume (resume.tex) against its job description for the Proxa routine: 8-part score, AI scan, ranked fixes. Writes critique.md in the job folder.
 user-invocable: true
 ---
 
@@ -21,7 +21,7 @@ It runs without the candidate: never stop to ask or wait. If the candidate types
 
 - Every claim must be backed by the resume sources: profile/resume_template.tex, profile/company-projects.md, profile/resume-bullet-library.md, profile/projects.md (and profile/answer_bank.md for personal facts). A number, tool, language or outcome that is in none of them is a Tier 1 fix (remove or replace it).
 - The hard rules in AGENTS.md and "Resume rules specific to me", "Resume structure" and "Resume checks" in profile/config.md are law. Do not score them down as taste and do not suggest anything that breaks them (one backend language per company, entry-level scope only, one Agile bullet, skills line rules, bullet counts and line patterns, bold limits, opening-word limit, no em or en dashes, banned words).
-- Locked content: company names, titles (except the internship title rule), dates, education and contact details come from resume_template.tex. Never flag them for editing. Flag a different email than the one in config.md.
+- Locked content: company names, titles (except the Kurm Infotech "Intern" title rule), dates, education and contact details come from resume_template.tex. Never flag them for editing. Flag a different email than the one in config.md.
 - Never suggest a cover letter (cover letters are skipped in this system).
 
 ---

@@ -60,3 +60,16 @@
 *.aux
 *.log
 *.out
+
+# Proxa Manual (jobs applied by hand elsewhere): private data and the API token
+/profile/manual_api_token.txt
+/profile/company_aliases.txt
+/application-manual/
+/manual_applied.jsonl
+/manual_outreach.jsonl
+
+# Private: an add-on's helper module, local TeX install, scratch research, archived prompt
+/os/ma_jobs.py
+/tools/texlive/
+/docs/search_research/
+/prompts/application_routine.archive_waits.md

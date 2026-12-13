@@ -1,6 +1,6 @@
 # Phone access (required setup)
 
-Use JobHunt from your phone, privately, while the routines keep running on your computer. The dashboard on your phone lets you review resumes (approve, reject, request a change), answer queued questions, follow your pipeline and inbox, and chat with the Aside agent from its Aside page.
+Use Proxa from your phone, privately, while the routines keep running on your computer. The dashboard on your phone lets you review resumes (approve, reject, request a change), answer queued questions, follow your pipeline and inbox, and chat with the Aside agent from its Aside page.
 
 **This setup is required.** With resume review on, the routine writes a resume and then needs your decision, and unknown application questions wait for your answer. You will usually be away from the computer when that happens, so the dashboard on your phone is how the system reaches you. It takes about ten minutes, once. Do the parts below in order and stop when you can open the dashboard on your phone.
 
@@ -61,7 +61,7 @@ tailscale serve --https=8443 off
 
 ## 3. Aside chat on your phone
 
-The dashboard's Aside page talks to the Aside app on your computer through its CLI, so no extra software is needed. Open it from the phone, start or continue a chat in your JobHunt project and say "review resumes". The agent follows prompts/resume_review.md: it shows each resume PDF, and you approve, ask for changes, or reject. It also asks you the queued application questions.
+The dashboard's Aside page talks to the Aside app on your computer through its CLI, so no extra software is needed. Open it from the phone, start or continue a chat in your Proxa project and say "review resumes". The agent follows prompts/resume_review.md: it shows each resume PDF, and you approve, ask for changes, or reject. It also asks you the queued application questions.
 
 If you use more than one Aside profile, put the one the CLI should use on the first line of `os/aside_account.txt` (for example `u0:<profile-id>`). With no file the CLI picks its default.
 

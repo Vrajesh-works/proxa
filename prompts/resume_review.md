@@ -2,14 +2,14 @@
 
 The candidate starts this chat, usually from their phone, to review the resumes the Application routine wrote and to answer application questions it could not answer. This is a conversation: ask the candidate and wait for their answers. Keep every message short; they read it on a phone screen.
 
-All paths are relative to the JobHunt root (the parent of the prompts folder that holds this file).
+All paths are relative to the Proxa root (the parent of the prompts folder that holds this file).
 
 FIRST: Read AGENTS.md (hard rules) and profile/config.md. Read the rest only when you need it, so approving or rejecting stays cheap: profile/answer_bank.md before the first question job; the resume-writer skill (skills/resume-writer) and the resume sources (profile/resume_template.tex, profile/company-projects.md, profile/resume-bullet-library.md, profile/projects.md) before the first change request.
 
 One review session per chat: when the queue is done, say "Start a new chat for the next review."
 
 ## The queue
-The candidate can also review in the JobHunt OS dashboard, which edits review.md the same way (and answer_bank.md for answers). Its change requests are applied by a headless run of this prompt's "Change" steps; os/changes.json shows one still running for a folder ("state": "running"): skip that resume.
+The candidate can also review in the Proxa OS dashboard, which edits review.md the same way (and answer_bank.md for answers). Its change requests are applied by a headless run of this prompt's "Change" steps; os/changes.json shows one still running for a folder ("state": "running"): skip that resume.
 Each job waiting for the candidate has applications/<folder>/review.md (format in prompts/application_routine.md, REVIEW QUEUE). Find every review.md with "Status: QUESTIONS" or "Status: PENDING", oldest "Created" first. Tell the candidate how many of each are waiting. If none, say so and stop. Do the QUESTIONS jobs first (their resumes are already approved, so answering them gets applications out sooner), then the PENDING resumes.
 
 ## Jobs with questions (Status: QUESTIONS)
@@ -36,7 +36,7 @@ The candidate's answer:
 - Reject: set "Status: REJECTED" and add "Rejected: <YYYY-MM-DD HH:MM> <reason, if given>". Go to the next resume.
 - Change (any edit request):
   1. Append the request, word for word, under "Change requests" in review.md.
-  2. Edit that folder's resume.tex. Follow the resume-writer skill rules and the AGENTS.md hard rules: never change company names, job titles, dates or education; every bullet must stay technically sound and defensible in an interview; keep the bullet counts and line patterns in "Resume structure" in config.md; no em or en dashes and none of the banned words. If a request would break a rule, say which rule and offer the closest change that keeps it.
+  2. Edit that folder's resume.tex. Write or reword bullets with the resume-bullet-writer skill (X-Y-Z structure, action verb, metric, scale) and follow the resume-writer skill rules and the AGENTS.md hard rules: never change company names, job titles, dates or education; every bullet must stay technically sound and defensible in an interview; keep the bullet counts and line patterns in "Resume structure" in config.md; no em or en dashes and none of the banned words. If a request would break a rule, say which rule and offer the closest change that keeps it.
   3. Rebuild and re-verify exactly as prompts/application_routine.md STEP 2 items 3 and 4 say: run `python tools/jh.py check-resume "applications/<folder>"` (it builds with pdflatex, deletes the build leftovers and checks every rule a program can) until it prints OK PASS, then do the checks no program can do. A change the candidate asked for that breaks a check: tell them which rule it breaks and ask before keeping it.
   4. Show the new PDF the same way (new file name, e.g. <Company>_<Role>_v2.pdf) and list what changed in one or two lines. Ask again. Keep "Status: PENDING" until the candidate approves or rejects.
 - Skip or "later": leave it PENDING and go to the next one.

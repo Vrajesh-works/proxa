@@ -1,5 +1,5 @@
 ---
-description: Refine a tailored resume (resume.tex) in a JobHunt job folder using critique.md. Applies the fixes within the candidate's rules, rebuilds, and checks it. Last step before the candidate's review.
+description: Refine a tailored resume (resume.tex) in a Proxa job folder using critique.md. Applies the fixes within the candidate's rules, rebuilds, and checks it. Last step before the candidate's review.
 user-invocable: true
 ---
 
@@ -21,7 +21,7 @@ It runs without the candidate: never stop to ask or wait for confirmation. Decid
 
 - Every bullet, number, tool and skill must come from the resume sources: profile/resume_template.tex, profile/company-projects.md, profile/resume-bullet-library.md, profile/projects.md. Never invent anything. If a critique fix needs content the sources do not have, skip that fix and say so in the edit log.
 - The hard rules in AGENTS.md and "Resume rules specific to me", "Resume structure" and "Resume checks" in profile/config.md still apply to every edit: one backend language per company, entry-level scope only, one Agile bullet, skills line rules, locked bullet counts and line patterns, 1-line bullets fill the line, bold limits (15 to 25 bolded items, a keyword at most twice), an opening word at most 3 times, no testing bullets in Projects, no em or en dashes, none of the banned words, every project heading with its own name, stack and GitHub link.
-- Locked content: company names, dates, education and contact details from resume_template.tex, and the job titles (only the internship title may change, and it must end with "Intern"). If a critique item asks to change locked content, refuse it and log it as `[LOCKED - not changed]`.
+- Locked content: company names, dates, education and contact details from resume_template.tex, and the job titles (only the Kurm Infotech title may change, and it must end with "Intern"). If a critique item asks to change locked content, refuse it and log it as `[LOCKED - not changed]`.
 - Use the email from config.md.
 - Never create or edit the PDF any other way than check-resume.
 

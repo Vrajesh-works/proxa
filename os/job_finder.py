@@ -20,7 +20,7 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 
-USER_AGENT = "Mozilla/5.0 JobHuntOS-Finder"
+USER_AGENT = "Mozilla/5.0 ProxaOS-Finder"
 FETCH_TIMEOUT = 15
 TOTAL_BUDGET_SECONDS = 80
 MAX_NEW_PER_REFRESH = 60

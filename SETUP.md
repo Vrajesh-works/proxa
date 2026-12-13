@@ -1,7 +1,7 @@
-# JobHunt Setup (for the agent)
+# Proxa Setup (for the agent)
 
-Follow this when profile/config.md does not exist (a fresh clone), or when the user asks to set up or redo setup. It runs in an Aside chat inside the JobHunt project: docs/aside-setup.md steps 1 to 5 come first (Aside installed, model connected, sites signed in, project folder, resume-writer skill).
-Goal: interview the user, then create every private file so both routines can run. Paths are relative to the JobHunt root (the folder holding AGENTS.md).
+Follow this when profile/config.md does not exist (a fresh clone), or when the user asks to set up or redo setup. It runs in an Aside chat inside the Proxa project: docs/aside-setup.md steps 1 to 5 come first (Aside installed, model connected, sites signed in, project folder, resume-writer skill).
+Goal: interview the user, then create every private file so both routines can run. Paths are relative to the Proxa root (the folder holding AGENTS.md).
 
 ## Rules for setup
 - Ask, never guess. Every fact in a private file comes from the user or from a file they gave you. If they skip a question, leave the [ ] placeholder and list it at the end.
@@ -13,8 +13,8 @@ Goal: interview the user, then create every private file so both routines can ru
 - If a private file already exists, show what is there and ask before overwriting it.
 
 ## Step 1: Explain and check tools
-Tell the user in a few lines what JobHunt does: an hourly application routine on the job sites they pick, a read-only inbox routine that logs job emails, and a local dashboard where they review resumes and answer questions. All their data stays on this computer in gitignored files.
-Confirm this chat runs in Aside, inside a project whose folder is the JobHunt root. If not, stop and point the user to docs/aside-setup.md.
+Tell the user in a few lines what Proxa does: an hourly application routine on the job sites they pick, a read-only inbox routine that logs job emails, and a local dashboard where they review resumes and answer questions. All their data stays on this computer in gitignored files.
+Confirm this chat runs in Aside, inside a project whose folder is the Proxa root. If not, stop and point the user to docs/aside-setup.md.
 Detect the operating system, then check each tool and help install what is missing:
 
 | Tool | Used for | Windows (PowerShell) | macOS (Terminal) |
@@ -49,7 +49,7 @@ For each picked site, in the Aside browser:
 JobSpy (optional, free, no account): offer it as one more source next to the sites above. It is an MCP tool, not a website: it searches LinkedIn and Indeed (Glassdoor and ZipRecruiter often fail without a proxy) and returns jobs with their descriptions, so the routine needs no browser for it. To add it:
 1. Check `uvx --version` (uv is in Step 1). If it is missing, install uv first.
 2. In the Aside app, open Settings, then MCP servers, and add a stdio server named `JobSpy` with command `uvx` and arguments `mcp-jobspy@latest`. On Windows give the full path of uvx.exe if Aside cannot find it (usually `C:\Users\<you>\.local\bin\uvx.exe`). If uvx picks an unsupported Python, add `--python <path to Python 3.10 to 3.13>` before `mcp-jobspy@latest`. Do not edit Aside's settings file yourself: ask the user to add it.
-3. Ask the user to start a new Aside chat in the JobHunt project, then confirm the tools `search_jobs` and `get_job_details` are listed. If they are not, the routine's JobSpy subagent replies "JobSpy tools unavailable" and skips it.
+3. Ask the user to start a new Aside chat in the Proxa project, then confirm the tools `search_jobs` and `get_job_details` are listed. If they are not, the routine's JobSpy subagent replies "JobSpy tools unavailable" and skips it.
 4. Ask for their search terms (for example "new grad software engineer"), the location, how recent (hours_old, such as 36), and which boards. Write them on a "JobSpy search" line in config.md and add JobSpy to "Job sources".
 Boards can rate-limit. When a board returns an error, the routine moves on to the next term or source.
 
@@ -99,28 +99,28 @@ Start it and confirm http://127.0.0.1:8765 greets the user by first name:
 - macOS: run `chmod +x "Proxa.command"` once, then double-click `Proxa.command` in Finder (or run `python3 os/server.py`). If macOS blocks it the first time, Control-click it and choose Open.
 
 Offer to start it at login, so the dashboard is always there:
-- Windows: create a shortcut in the Startup folder (`shell:startup`) named "Proxa" with target `"<path to pythonw.exe>" "<JobHunt root>\os\server.py" --no-browser` and "Start in" set to the JobHunt root. `(Get-Command pythonw).Source` gives the pythonw path.
-- macOS: create `~/Library/LaunchAgents/com.jobhunt.os.plist` (below, with the full path from `which python3` and the real JobHunt path), then run `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.jobhunt.os.plist`.
+- Windows: create a shortcut in the Startup folder (`shell:startup`) named "Proxa" with target `"<path to pythonw.exe>" "<Proxa root>\os\server.py" --no-browser` and "Start in" set to the Proxa root. `(Get-Command pythonw).Source` gives the pythonw path.
+- macOS: create `~/Library/LaunchAgents/com.jobhunt.os.plist` (below, with the full path from `which python3` and the real Proxa path), then run `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.jobhunt.os.plist`.
   ```xml
   <?xml version="1.0" encoding="UTF-8"?>
   <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
   <plist version="1.0"><dict>
     <key>Label</key><string>com.jobhunt.os</string>
     <key>ProgramArguments</key><array>
-      <string>/opt/homebrew/bin/python3</string><string>/Users/you/JobHunt/os/server.py</string><string>--no-browser</string>
+      <string>/opt/homebrew/bin/python3</string><string>/Users/you/Proxa/os/server.py</string><string>--no-browser</string>
     </array>
-    <key>WorkingDirectory</key><string>/Users/you/JobHunt</string>
+    <key>WorkingDirectory</key><string>/Users/you/Proxa</string>
     <key>RunAtLoad</key><true/>
   </dict></plist>
   ```
-  If the JobHunt folder is inside Documents, Desktop or Downloads, macOS may block the background server from reading it; suggest keeping it directly in the home folder.
+  If the Proxa folder is inside Documents, Desktop or Downloads, macOS may block the background server from reading it; suggest keeping it directly in the home folder.
 
 Phone access is required, not optional. The routines ask for resume reviews and answers while the user is away from the computer, and the dashboard on their phone is how they respond. Follow docs/phone-access.md with the user step by step: install Tailscale on the computer and the phone with the same account, enable MagicDNS and HTTPS Certificates, run `tailscale serve --bg --https=8443 http://127.0.0.1:8765`, open the printed `https://...ts.net:8443` address on the phone and add it to the home screen. Do not move on until the user has opened the dashboard on their phone and sees it. Never use `tailscale funnel` (it is public).
 
 ## Step 13: Schedule the routines
 Help the user create the two routines in Aside exactly as docs/aside-setup.md step 7 describes (this chat's project, the schedules from config.md, short prompts that point to the files):
-- Applications: "Read <JobHunt root>/prompts/application_routine.md and follow it exactly."
-- Inbox sync: "Read <JobHunt root>/prompts/inbox_sync_routine.md and follow it exactly." (read only; feeds each job's timeline and Needs you)
+- Applications: "Read <Proxa root>/prompts/application_routine.md and follow it exactly."
+- Inbox sync: "Read <Proxa root>/prompts/inbox_sync_routine.md and follow it exactly." (read only; feeds each job's timeline and Needs you)
 Remind them that routines belong to the chat that created them: never delete that chat.
 Suggest a supervised first run of the application routine (Run now) so the user can watch one application end to end.
 Resume review is meant to happen from the phone: the dashboard on the phone (Step 12) is where the user approves, rejects or changes each resume and answers questions.

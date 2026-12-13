@@ -101,7 +101,7 @@ def main() -> int:
     ap.add_argument("--minutes", type=float, default=9, help="how long to wait (max 9)")
     ap.add_argument("--until", default="", help="cutoff time HH:MM (24h); stop waiting then")
     ap.add_argument("--until-minute", type=int, default=-1, help="stop at this minute of the current hour")
-    ap.add_argument("--root", default="", help="JobHunt folder (tests only)")
+    ap.add_argument("--root", default="", help="Proxa folder (tests only)")
     a = ap.parse_args()
 
     root = Path(a.root) if a.root else ROOT

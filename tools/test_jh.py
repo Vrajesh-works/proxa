@@ -1,6 +1,6 @@
-"""Tests for tools/jh.py. Run from the JobHunt root: python -m unittest tools/test_jh.py
+"""Tests for tools/jh.py. Run from the Proxa root: python -m unittest tools/test_jh.py
 
-Every test builds a throwaway JobHunt folder with synthetic data (no personal files are read).
+Every test builds a throwaway Proxa folder with synthetic data (no personal files are read).
 """
 import csv
 import io
@@ -201,7 +201,7 @@ class LockTests(Base):
         self.assertEqual(self.jh("lock", "release")[0], 0)
         self.assertFalse(self.p["lock"].exists())
         types = [e["type"] for e in jh.read_events(self.p)]
-        self.assertEqual(types, ["run_start", "run_start", "run_end"])
+        self.assertEqual(types, ["run_start", "run_start", "run_end", "note"])  # note: run ended with no sweep logged
 
     def test_refresh_keeps_run_id(self):
         self.jh("lock", "acquire")
@@ -531,6 +531,185 @@ class EgMAuditRegressionTests(Base):
     def test_old_folder_ignored_after_days(self):
         self.job_folder(name="2020-01-01_Acme_Engineer", company="Acme", title="Engineer", url="https://old")
         self.assertEqual(jh.find_same_job(self.p, "Acme", "Engineer", ["https://new"], days=60), [])
+
+
+class ManualMatchTests(Base):
+    """Jobs applied by hand elsewhere (application-manual/, Proxa Manual API): Proxa must never apply to them again."""
+
+    def manual_folder(self, name=None, company="Acme", title="Engineer", apply_url="https://jobs.example.com/m1",
+                      aliases=(), job_ids=(), source_url="", status="APPLIED"):
+        name = name or f"{datetime.now():%Y-%m-%d}_{jh.slug_company(company)}_{jh.slug_title(title)}"  # today: inside the 60 day window
+        folder = self.root / "application-manual" / name
+        folder.mkdir(parents=True)
+        (folder / "review.md").write_text(f"Status: {status}\nCompany: {company}\nTitle: {title}\nURL: {apply_url}\n"
+                                          "Source: Manual (Windows)\n", encoding="utf-8")
+        (folder / "manual.json").write_text(json.dumps({"company": company, "title": title, "apply_url": apply_url,
+                                                        "source_url": source_url, "company_aliases": list(aliases),
+                                                        "job_ids": list(job_ids)}), encoding="utf-8")
+        return folder
+
+    def same(self, company, title, urls=("https://new.example.com/x",), **kw):
+        return jh.find_same_job(self.p, company, title, list(urls), **kw)
+
+    def test_different_job_ids_from_the_same_system_are_different_jobs(self):
+        old = "https://careers-cotiviti.icims.com/jobs/20757/associate-software-engineer/job"
+        jh.append_rows(self.p, [{"Run time": jh.stamp(), "Company": "Cotiviti", "Title": "Associate Software Engineer (remote USA)",
+                                 "URL": old, "Posted": "", "Match score": "", "Status": "APPLIED", "Fit summary": "",
+                                 "Edits made": "", "Resume PDF": "", "Notes": ""}])
+        self.manual_folder(company="Cotiviti", title="Associate Software Engineer", apply_url=old, job_ids=["icims:20757"])
+        new = "https://careers-cotiviti.icims.com/jobs/22412/associate-software-engineer/job"
+        kw = dict(job_ids=["icims:22412", "li:4498622403"], statuses={"APPLIED"})
+        self.assertEqual(self.same("Cotiviti", "Associate Software Engineer", urls=(new,), **kw), [])
+        # same system, same id: a duplicate even with another title
+        self.assertTrue(self.same("Cotiviti", "Something Else", urls=(new.replace("22412", "20757"),), statuses={"APPLIED"}))
+        # the new job has no id: company and title still match
+        self.assertTrue(self.same("Cotiviti", "Associate Software Engineer", urls=("https://x.example.com/1",), statuses={"APPLIED"}))
+        # an id from a system the old job has no id in does not separate them
+        self.assertTrue(self.same("Cotiviti", "Associate Software Engineer", urls=("https://x.example.com/1",),
+                                  job_ids=["li:4498622403"], statuses={"APPLIED"}))
+
+    def test_different_job_ids_helper(self):
+        self.assertTrue(jh.different_job_ids({"icims:1", "li:5"}, {"icims:2"}))
+        self.assertTrue(jh.different_job_ids({"icims:1", "li:5"}, {"icims:2", "li:5"}))  # one system differing is enough
+        self.assertFalse(jh.different_job_ids({"icims:1", "li:5"}, {"icims:1", "gh:9"}))
+        self.assertFalse(jh.different_job_ids({"icims:1"}, {"li:2"}))
+        self.assertTrue(jh.different_job_ids({"indeed:aaaaaaaa"}, {"indeed:bbbbbbbb"}))
+        self.assertTrue(jh.different_job_ids({"jobright:aaaaaaaa"}, {"jobright:bbbbbbbb"}))
+        self.assertTrue(jh.different_job_ids({"sr:111111"}, {"sr:222222"}))
+        self.assertFalse(jh.different_job_ids({"sr:111111"}, {"indeed:bbbbbbbb"}))
+        self.assertFalse(jh.different_job_ids(set(), {"icims:2"}))
+
+    def test_title_key_drops_brackets_and_locations(self):
+        base = jh.title_key("Associate Software Engineer")
+        for variant in ("Associate Software Engineer (remote USA)", "Associate Software Engineer - Remote",
+                        "Associate Software Engineer Remote in USA", "Associate Software Engineer, Boston, MA",
+                        "Associate Software Engineer - Boston, MA", "Associate Software Engineer [Hybrid]",
+                        "Associate Software Engineer | Remote (US)", "Associate Software Engineer, Remote"):
+            self.assertEqual(jh.title_key(variant), base, variant)
+
+    def test_title_key_keeps_real_differences(self):
+        base = jh.title_key("Software Engineer")
+        for other in ("Software Engineer I", "Software Engineer II", "Backend Software Engineer", "Software Engineer, Backend, AI"):
+            self.assertNotEqual(jh.title_key(other), base, other)
+        self.assertTrue(jh.title_key("(Contract)"))  # never an empty key
+
+    def test_job_ids_from_url(self):
+        cases = {
+            "https://www.linkedin.com/jobs/view/4498622403/?trk=x": "li:4498622403",
+            "https://www.linkedin.com/jobs/view/software-engineer-at-acme-4498622403": "li:4498622403",
+            "https://www.linkedin.com/jobs/search/?currentJobId=4498622403&keywords=x": "li:4498622403",
+            "https://careers-acme.icims.com/jobs/22412/software-engineer/job": "icims:22412",
+            "https://job-boards.greenhouse.io/acme/jobs/5280545007": "gh:5280545007",
+            "https://acme.com/careers?gh_jid=5280545007": "gh:5280545007",
+            "https://jobs.lever.co/acme/e500bcf3-19d8-4d3c-b340-4d76e4a55b40/apply": "lever:e500bcf3-19d8-4d3c-b340-4d76e4a55b40",
+            "https://jobs.ashbyhq.com/acme/e500bcf3-19d8-4d3c-b340-4d76e4a55b40": "ashby:e500bcf3-19d8-4d3c-b340-4d76e4a55b40",
+            "https://acme.wd5.myworkdayjobs.com/en-US/Careers/job/Remote/Software-Engineer_R-12345": "wd:r-12345",
+            "https://www.indeed.com/viewjob?jk=03ecbb11f46ebca9&from=x": "indeed:03ecbb11f46ebca9",
+            "https://jobright.ai/jobs/info/6a1b2c3d4e5f6a7b8c9d0e1f": "jobright:6a1b2c3d4e5f6a7b8c9d0e1f",
+        }
+        for url, want in cases.items():
+            self.assertIn(want, jh.job_ids_from_url(url), url)
+        self.assertEqual(jh.job_ids_from_url("https://example.com/careers"), set())
+
+    def test_alias_file_groups_names(self):
+        (self.root / "profile" / "company_aliases.txt").write_text("# comment\nstructure health = cotiviti\n", encoding="utf-8")
+        self.assertEqual(jh.company_variants(self.p, "Cotiviti"), {"cotiviti", "structurehealth"})
+        self.assertEqual(jh.company_variants(self.p, "Acme", ["Acme Inc Holdings"]), {"acme", "acmeholdings"})
+
+    def test_manual_folder_is_scanned(self):
+        folder = self.manual_folder()
+        hits = self.same("Acme", "Engineer")
+        self.assertTrue(hits and hits[0].startswith("application-manual/" + folder.name), hits)
+        self.assertEqual(self.same("Other", "Thing"), [])
+
+    def test_manual_match_on_title_with_location_suffix(self):
+        self.manual_folder(title="Associate Software Engineer")
+        self.assertTrue(self.same("Acme", "Associate Software Engineer (remote USA)"))
+        self.assertTrue(self.same("Acme", "Associate Software Engineer, Boston, MA"))
+
+    def test_manual_match_on_aliases_in_manual_json_and_alias_file(self):
+        self.manual_folder(company="Structure Health", title="Data Platform Engineer", aliases=["Cotiviti"])
+        self.assertTrue(self.same("Cotiviti", "Data Platform Engineer"))
+        self.manual_folder(name="2026-12-07_Initech_Engineer", company="Initech", title="QA Engineer")
+        self.assertEqual(self.same("Initrode", "QA Engineer"), [])
+        (self.root / "profile" / "company_aliases.txt").write_text("initech = initrode\n", encoding="utf-8")
+        self.assertTrue(self.same("Initrode", "QA Engineer"))
+
+    def test_manual_match_on_job_id_and_url(self):
+        self.manual_folder(company="Zed", title="Role One", apply_url="https://zed.example.com/apply/1",
+                           source_url="https://www.linkedin.com/jobs/view/4498622403/", job_ids=["icims:22412"])
+        # same LinkedIn job under another URL shape, different company and title text
+        self.assertTrue(self.same("Zed Corp Global", "Another Title", ["https://www.linkedin.com/jobs/search/?currentJobId=4498622403"]))
+        # the job id given by the caller
+        self.assertTrue(self.same("Nobody", "Nothing", ["https://x.example.com"], job_ids=["icims:22412"]))
+        # the exact apply URL
+        self.assertTrue(self.same("Nobody", "Nothing", ["https://zed.example.com/apply/1/"]))
+        self.assertEqual(self.same("Nobody", "Nothing", ["https://x.example.com"], job_ids=["icims:99999"]), [])
+
+    def test_tracker_row_matches_by_id_and_alias(self):
+        self.add_tracker("APPLIED", company="Acme", title="Engineer", url="https://careers-acme.icims.com/jobs/22412/engineer/job")
+        self.assertTrue(self.same("Other Name", "Different", ["https://other.example.com/?x=1"], job_ids=["icims:22412"]))
+        self.assertTrue(self.same("Acme Careers", "Engineer", aliases=["Acme"]))
+
+    def test_statuses_filter_applies_to_manual_folders(self):
+        self.manual_folder(status="CLOSED")
+        self.assertEqual(self.same("Acme", "Engineer", statuses={"APPLIED"}), [])
+        self.assertTrue(self.same("Acme", "Engineer"))
+
+    def test_claim_is_taken_by_a_manual_application(self):
+        self.manual_folder(title="Associate Software Engineer")
+        code, out = self.jh("claim", "--company", "Acme", "--title", "Associate Software Engineer (remote USA)",
+                            "--url", "https://new.example.com/9", "--source", "Jobright")
+        self.assertEqual(code, 2, out)
+        self.assertTrue(out.startswith("TAKEN"), out)
+        self.assertIn("application-manual/", out)
+
+    def test_start_apply_refuses_a_job_applied_by_hand(self):
+        folder = self.job_folder(status="APPROVED", company="Acme", title="Engineer", url="https://jobs.example.com/1")
+        self.manual_folder(company="Acme", title="Engineer (remote)", apply_url="https://elsewhere.example.com/q")
+        with mock.patch.object(jh, "run", fake_run()):
+            code, out = self.jh("start-apply", str(folder))
+        self.assertEqual(code, 2, out)
+        self.assertTrue(out.startswith("REFUSED already applied"), out)
+        self.assertIn("application-manual/", out)
+
+    def log_manual(self, folder, **extra):
+        req = {"company": "Acme", "title": "Engineer", "url": "https://jobs.example.com/m1", "status": "APPLIED",
+               "source": "Manual (Windows)", "notes": "applied by hand at 2026-12-07T09:30:00.",
+               "confirmation": "Applied by hand and reported from the Windows laptop",
+               "folder": f"application-manual/{folder.name}", **extra}
+        path = self.root / "req.json"
+        path.write_text(json.dumps(req), encoding="utf-8")
+        return self.jh("log", "--file", str(path))
+
+    def test_log_accepts_a_manual_folder_without_a_pdf(self):
+        folder = self.manual_folder()
+        code, out = self.log_manual(folder)
+        self.assertEqual(code, 0, out)
+        row = self.tracker_rows()[0]
+        self.assertEqual((row["Status"], row["Resume PDF"]), ("APPLIED", ""))
+        self.assertTrue(row["Notes"].startswith("Manual (Windows): "), row["Notes"])
+        self.assertEqual(jh.review_fields(folder)["Status"], "APPLIED")
+        self.assertEqual(jh.audit(self.p)["issues"]["applied_no_pdf"], [])
+
+    def test_log_uses_the_manual_folders_pdf_when_there_is_one(self):
+        folder = self.manual_folder()
+        (folder / "Test_Resume.pdf").write_bytes(b"%PDF-1.5 test")
+        code, out = self.log_manual(folder)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.tracker_rows()[0]["Resume PDF"], f"application-manual/{folder.name}/Test_Resume.pdf")
+
+    def test_log_still_needs_a_pdf_for_a_normal_folder(self):
+        folder = self.root / "applications" / "2026-12-07_Acme_Engineer"
+        folder.mkdir()
+        (folder / "review.md").write_text("Status: APPROVED\nCompany: Acme\nTitle: Engineer\n", encoding="utf-8")
+        path = self.root / "req.json"
+        path.write_text(json.dumps({"company": "Acme", "title": "Engineer", "url": "https://jobs.example.com/z", "status": "APPLIED",
+                                    "source": "Jobright", "confirmation": "Application received, thank you",
+                                    "folder": f"applications/{folder.name}"}), encoding="utf-8")
+        code, out = self.jh("log", "--file", str(path))
+        self.assertEqual(code, 2, out)
+        self.assertIn("needs the uploaded resume PDF", out)
 
 
 if __name__ == "__main__":

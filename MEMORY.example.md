@@ -1,4 +1,4 @@
-# JobHunt Memory
+# Proxa Memory
 
 Read at the start of every run. Keep it short: only tips every run needs.
 Template: SETUP.md copies this to MEMORY.md (private, gitignored). The routines add tips here.

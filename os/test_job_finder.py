@@ -1,4 +1,4 @@
-"""Tests for job_finder.py (no network): python -m unittest os/test_job_finder.py from the JobHunt root."""
+"""Tests for job_finder.py (no network): python -m unittest os/test_job_finder.py from the Proxa root."""
 import sys
 import unittest
 from datetime import datetime, timedelta, timezone

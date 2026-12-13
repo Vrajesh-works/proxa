@@ -464,7 +464,7 @@
   .hcol { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .hgrid .card { min-width: 0; }
   @media (max-width: 1000px) { .hcol { display: contents; }
-    .hc-needs { order: 1; } .hc-today { order: 2; } .hc-pipe { order: 3; } .hc-activity { order: 4; } }
+    .hc-needs { order: 1; } .hc-today { order: 2; } .hc-pipe { order: 3; } }
 
   /* Buttons and fields */
   .btn { height: 30px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 600; gap: 6px; transition: none; }
@@ -519,6 +519,12 @@
   .via i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: var(--h, var(--neutral)); color: #fff;
     font-size: 12px; font-weight: 700; font-style: normal; line-height: 1; }
   .via.none { color: var(--text-3); }
+  .tag-manual { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 16px; vertical-align: 1px; background: color-mix(in srgb, #0891b2 16%, transparent); color: #0891b2; }
+  .hc-manual { order: 2; }
+  .mrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border, rgba(127,127,127,.18)); }
+  .mrow:first-child { border-top: 0; }
+  .mrow .mmeta { display: flex; align-items: center; gap: 12px; flex: none; font-size: 12px; color: var(--text-3); }
+  .mrow a { color: var(--accent); text-decoration: none; font-weight: 500; }
 
   /* Home: agent card */
   .agent { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; padding: 14px 16px; border-radius: var(--radius);
@@ -993,7 +999,6 @@
     .agent-start { width: auto; min-height: 38px; padding: 7px 18px; }
     .head-bell { width: 40px; height: 40px; }
     .att-sum { display: none; }
-    .hc-activity { display: none; } /* Agent activity stays on the desktop Home only */
 
     /* Needs you, Leads, Prep: cards without the explanations. */
     .lead-card .lead-state:not(.err) { display: none; }
@@ -1074,7 +1079,7 @@
   .table th { color: var(--text-3); border-bottom-color: var(--border-strong); }
   .table td { padding: 14px 12px; }
   .empty { padding: 56px 0; text-align: left; }
-  .document-row, .contact-row { border: 0; border-top: 1px solid var(--border); border-radius: 0; padding: 12px 0; background: none; }
+  .document-row, .contact-row { border: 0; border-top: 1px solid var(--border); border-radius: 0; padding: 12px 6px; background: none; }
   .document-list, .contact-list { gap: 0; }
 
   /* Navigation: ink, not accent */
@@ -1549,9 +1554,11 @@
     .table tbody tr.row:last-child { border-bottom: 0; }
   }
 
-  /* 8. Phone Home: Today is just the goal (applied today out of the daily goal). Pipeline keeps its bar rows. */
+  /* 8. Phone Home: Today is the goal (applied today out of the daily goal) plus its small numbers, no chart. Pipeline keeps its bar rows. */
   @media (max-width: 860px) {
-    .hc-today .chart, .hc-today .chart-cap, .hc-today .minis { display: none; }
+    .hc-today .chart, .hc-today .chart-cap { display: none; }
+    .hc-today .minis { margin-top: 12px; padding-top: 10px; grid-template-columns: 1fr; }
+    .hc-today .minis > div:not(:first-child) { display: none; }  /* phone shows only 'applied manually today' (first mini) */
     .hc-today .tm { margin-top: 2px; }
     .hc-today .goalbar { margin-top: 12px; }
     /* Pipeline on phones: a quiet two-column list (icon, name, count) with hairlines, no boxes or bars. */
@@ -1599,10 +1606,99 @@
   :root[data-theme="dark"] #tipPop { background: var(--subtle); border-color: var(--border-strong); box-shadow: 0 8px 24px rgba(0, 0, 0, .5); }
   .draft-note { display: flex; align-items: center; margin: 4px 0; }
   .draft-note .info-btn { margin-left: 2px; }
+
+/* Documents and Contacts: one rounded card with hairline rows, like every other list (no square boxes). */
+.document-list, .contact-list { display: block; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--surface); box-shadow: var(--shadow); }
+.document-row, .contact-row { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: none !important; transform: none !important; padding: 12px 16px !important; }
+.document-row + .document-row, .contact-row + .contact-row { border-top: 1px solid var(--border) !important; }
+.document-row:hover, .contact-row:hover { background: var(--hover) !important; }
 </style>
 
+<style>
+  /* Launch animation: the Proxa mark powers on. It starts exactly as the phone's own launch screen ends (the app icon: the full
+     mark on the icon's ink #1D1D1B, centred, about 130 px wide), so the hand-off is invisible; then the disc presses in like a
+     power button and springs back, and the wordmark rises below. Once per app open (sessionStorage), skipped with reduced motion. */
+  #pxSplash { position: fixed; inset: 0; z-index: 9999; background: #1d1d1b; display: grid; place-items: center; transition: opacity .3s ease; }
+  #pxSplash.out { opacity: 0; pointer-events: none; }
+  #pxSplash .px-in { position: relative; }
+  #pxSplash .px-sym { display: block; width: 130px; height: 86.67px; overflow: visible; }
+  #pxSplash .px-wm { position: absolute; left: 50%; top: calc(100% + 30px); height: 28px; width: auto; color: #f7f6f3; opacity: 0; transform: translate(-50%, 8px); }
+</style>
 </head>
 <body>
+<div id="pxSplash" aria-hidden="true">
+  <div class="px-in">
+    <svg class="px-sym" viewBox="32 64 192 128"><!-- 4 units right of the ink box: the master's optical nudge (the solid disc reads heavier) -->
+      <defs><mask id="pxCut" maskUnits="userSpaceOnUse" x="-40" y="0" width="340" height="256">
+        <rect x="-40" y="0" width="340" height="256" fill="#fff"/><circle class="px-cut" cx="156" cy="128" r="76" fill="#000"/>
+      </mask></defs>
+      <path fill="#ffffff" fill-rule="evenodd" mask="url(#pxCut)" d="M28 128a64 64 0 1 0 128 0a64 64 0 1 0-128 0ZM46 128a46 46 0 1 0 92 0a46 46 0 1 0-92 0Z"/>
+      <circle class="px-disc" cx="156" cy="128" r="64" fill="#e8492a"/>
+    </svg>
+    <svg class="px-wm" viewBox="0 80 587.28 168"><path fill="currentColor"/></svg>
+  </div>
+</div>
+<script>
+(function () {
+  var el = document.getElementById("pxSplash"), skip = false;
+  try {
+    skip = !!sessionStorage.getItem("px-splash") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    sessionStorage.setItem("px-splash", "1");
+  } catch (e) {}
+  if (skip) { el.remove(); return; }
+  var disc = el.querySelector(".px-disc"), cut = el.querySelector(".px-cut"), wm = el.querySelector(".px-wm"), wp = wm.querySelector("path");
+  var ON = [232, 73, 42], DEEP = [196, 59, 28], t0 = 0;  // Proxa vermilion #E8492A, pressed = Vermilion Deep #C43B1C
+  var PRESS = 160, DOWN = 120, SPRING = 480, WORD = 560, END = 1450;  // ms
+  function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function mix(a, b, k) { return "rgb(" + a.map(function (v, i) { return Math.round(v + (b[i] - v) * k); }).join(",") + ")"; }
+
+  // Sound: a soft switch click on the press, a short two-note power-on chime on the release. Made with Web Audio (no files),
+  // only in the installed app (a home-screen app may play sound on open; a browser tab stays silent).
+  var audio = null;
+  if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) {
+    try { var AC = window.AudioContext || window.webkitAudioContext; audio = AC ? new AC() : null; if (audio && audio.state !== "running") audio.resume(); } catch (e) { audio = null; }
+  }
+  function click(ctx, at) {
+    var len = Math.round(ctx.sampleRate * 0.035), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
+    var n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+    n.buffer = buf; bp.type = "bandpass"; bp.frequency.value = 2400; bp.Q.value = 0.9; g.gain.value = 0.22;
+    n.connect(bp).connect(g).connect(ctx.destination); n.start(at);
+    var o = ctx.createOscillator(), og = ctx.createGain();  // a little body under the click
+    o.frequency.setValueAtTime(190, at); o.frequency.exponentialRampToValueAtTime(70, at + 0.07);
+    og.gain.setValueAtTime(0.15, at); og.gain.exponentialRampToValueAtTime(0.001, at + 0.09);
+    o.connect(og).connect(ctx.destination); o.start(at); o.stop(at + 0.1);
+  }
+  function chime(ctx, at) {
+    var lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 5000; lp.connect(ctx.destination);
+    [[659.25, 0], [987.77, 0.075]].forEach(function (note) {  // E5 then B5: up a fifth, "on"
+      var o = ctx.createOscillator(), g = ctx.createGain(), s = at + note[1];
+      o.type = "sine"; o.frequency.value = note[0];
+      g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.09, s + 0.012); g.gain.exponentialRampToValueAtTime(0.0006, s + 0.65);
+      o.connect(g).connect(lp); o.start(s); o.stop(s + 0.7);
+    });
+  }
+
+  function frame(now) {
+    if (!t0) {
+      t0 = now;
+      if (audio) { var base = audio.currentTime + 0.02; click(audio, base + PRESS / 1000); chime(audio, base + (PRESS + DOWN) / 1000); setTimeout(function () { audio.close(); }, END + 1200); }
+    }
+    var t = now - t0, s, c;
+    if (t < PRESS) { s = 1; c = 0; }
+    else if (t < PRESS + DOWN) { var q = (t - PRESS) / DOWN; q = 1 - (1 - q) * (1 - q); s = 1 - 0.16 * q; c = q; }  // pressed in
+    else { var p = clamp((t - PRESS - DOWN) / SPRING); s = 1 - 0.16 * Math.exp(-4.5 * p) * Math.cos(Math.PI * 2.5 * p); c = 1 - clamp(p * 2); }  // springs back
+    disc.setAttribute("r", (64 * s).toFixed(2)); cut.setAttribute("r", (64 * s + 12).toFixed(2));  // the gap stays 12 around the disc
+    disc.setAttribute("fill", mix(ON, DEEP, c));
+    if (!wp.getAttribute("d")) { var src = document.querySelector(".brand .wordmark path"); if (src) wp.setAttribute("d", src.getAttribute("d")); }
+    var w = clamp((t - WORD) / 380), we = 1 - Math.pow(1 - w, 3);
+    wm.style.opacity = we; wm.style.transform = "translate(-50%, " + (8 * (1 - we)).toFixed(2) + "px)";
+    if (t < END) requestAnimationFrame(frame);
+    else { el.classList.add("out"); setTimeout(function () { el.remove(); }, 320); }
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
 <div class="app">
   <aside class="side">
     <div class="brand"><img class="logo logo-light" src="/icon-light.svg?v=6" width="30" height="30" alt=""><img class="logo logo-dark" src="/icon-dark.svg?v=6" width="30" height="30" alt=""><div class="bt"><svg class="wordmark" role="img" aria-label="Proxa" viewBox="0 80 587.28 168"><path fill="currentColor" d="M0 80H24V248H0ZM0 140.0A60 60 0 1 1 120 140.0A60 60 0 1 1 0 140.0ZM24 140.0A36 36 0 1 0 96 140.0A36 36 0 1 0 24 140.0ZM140 80H164V200H140ZM140 140.0A60 60 0 0 1 200 80V104A36 36 0 0 0 164 140.0ZM218 140.0A60 60 0 1 1 338 140.0A60 60 0 1 1 218 140.0ZM242 140.0A36 36 0 1 0 314 140.0A36 36 0 1 0 242 140.0ZM352 80H384L453.28 200H421.28ZM421.28 80H453.28L384 200H352ZM467.28 140.0A60 60 0 1 1 587.28 140.0A60 60 0 1 1 467.28 140.0ZM491.28 140.0A36 36 0 1 0 563.28 140.0A36 36 0 1 0 491.28 140.0ZM563.28 80H587.28V200H563.28Z"/></svg></div></div>
@@ -1636,10 +1732,6 @@
           <div class="ch"><span class="ico tint k-wait" data-ic="hand"></span><h2 class="ts">Needs you</h2><span class="att-sum" id="attSummary"></span>
             <button class="act" data-page="needs">Open queue<span data-ic="chev"></span></button></div>
           <div id="todo"></div>
-        </section>
-        <section class="card pad hc-activity">
-          <div class="ch"><span class="ico tint k-jh" data-ic="activity"></span><h2 class="ts">Agent activity</h2><button class="act hidden" data-page="activity" id="seeAllActivity">See all<span data-ic="chev"></span></button></div>
-          <div id="homeActivity"></div>
         </section>
        </div>
        <div class="hcol">
@@ -1894,7 +1986,9 @@ function ring(n, size = 30) {
 }
 // Where the agent found a job (the server fills job.source; "" means it was not recorded).
 const VIA = { Jobright: ["J", "#10b981"], "Built In": ["B", "#f97316"], LinkedIn: ["in", "#0a66c2"], Indeed: ["I", "#2557a7"], Glassdoor: ["G", "#0caa41"],
-  Wellfound: ["W", "#374151"], Handshake: ["H", "#b45309"], Simplify: ["S", "#2563eb"], Greenhouse: ["G", "#16a34a"], Dice: ["D", "#e11d48"], Muse: ["M", "#7c3aed"], You: ["Y", "#71717a"] };
+  Wellfound: ["W", "#374151"], Handshake: ["H", "#b45309"], Simplify: ["S", "#2563eb"], Greenhouse: ["G", "#16a34a"], Dice: ["D", "#e11d48"], Muse: ["M", "#7c3aed"], Manual: ["Ma", "#0891b2"], You: ["Y", "#71717a"] };
+const isManual = j => /^manual/i.test(j.source || "");  // applied by hand on another computer (Proxa Manual API)
+const manualTag = j => isManual(j) ? '<span class="tag-manual" title="Applied by hand and reported by your other computer">Manual</span>' : "";
 const viaChip = name => {
   if (!name) return `<span class="via none" title="Source not recorded">-</span>`;
   const [ch, col] = VIA[name] || [(initials(name)[0] || "?"), "#71717a"];
@@ -2040,9 +2134,9 @@ function applyFeatures() {
 const HEAVY_PAGES = { home: () => renderHome(), applications: () => renderApps() };
 function render() {
   const applied = DATA.jobs.filter(j => j.status === "APPLIED");
-  const waiting = DATA.jobs.filter(needsYou).length + (DATA.inbox_needs || []).length;
+  const waiting = attentionItems().length;  // every item on the Needs you tabs (same total as the notifications and app badge)
   $("nNeed").textContent = waiting > 99 ? "99+" : waiting || "";
-  renderNeeds(); renderLeads(); ADDON.render.forEach(f => f());
+  renderNeeds(); renderLeads(); ADDON.render.forEach(f => f()); syncAlerts();
   // The big lists (thousands of rows) are drawn only on their own page; go() draws them when you open it.
   const visible = HEAVY_PAGES[page];
   if (visible) visible();
@@ -2234,10 +2328,10 @@ function evHtml(e, full) {
 }
 
 
-// Start the Applications routine: sends "Start Application routine with Subagents" to the newest JobHunt chat in Aside.
+// Start the Applications routine: sends "Start Application routine with Subagents" to the newest Proxa chat in Aside.
 // Until the routine writes its first lock or file the card would still say idle, so it shows "starting" for a while.
 let startingUntil = 0;
-// Leads page Apply button: writes "apply to jobs added in Leads" into the JobHunt Project chat (a CLI chat cannot join a Project).
+// Leads page Apply button: writes "apply to jobs added in Leads" into the Proxa Project chat (a CLI chat cannot join a Project).
 async function applyLeads() {
   const btn = $("applyLeads"), label = btn.textContent;
   btn.disabled = true; btn.textContent = "Starting...";
@@ -2245,7 +2339,7 @@ async function applyLeads() {
     const res = await fetch("/api/leads-apply", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || res.status);
-    toast("Sent to the JobHunt chat (" + (data.chat || "JobHunt") + "): apply to jobs added in Leads");
+    toast("Sent to the Proxa chat (" + (data.chat || "Proxa") + "): apply to jobs added in Leads");
     setTimeout(load, 4000);
   } catch (e) { toast(String(e.message || e)); }
   finally { btn.disabled = false; btn.textContent = label; }
@@ -2301,6 +2395,34 @@ async function toggleNotify() {
 }
 
 setTimeout(refreshPushState, 0);
+
+// Alerts (os/sw.js): one notification per Needs you category. Tapping one opens that tab (?go=needs&tab=<category> on a fresh
+// open, a message from the service worker when Proxa is already open). Opening a tab here clears its notification, a category
+// with nothing left loses its notification, and the app icon badge shows how many things wait for you.
+function openNeedsTab(tab) {
+  go("needs");
+  if (tab) { needsTab = tab; if (DATA) renderNeeds(); }
+}
+{
+  const q = new URLSearchParams(location.search);
+  // after this script has run to the end (go() needs the page list defined further down)
+  if (q.get("go") === "needs") setTimeout(() => { openNeedsTab(q.get("tab") || ""); history.replaceState(null, "", "/"); }, 0);
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.go === "needs") openNeedsTab(e.data.tab || ""); });
+}
+async function syncAlerts() {
+  if (!DATA || !("serviceWorker" in navigator) || !("Notification" in window) || Notification.permission !== "granted") return;
+  const by = needItems(), total = ["review", "questions", "assess", "offer", "manual"].reduce((n, k) => n + (by[k] || []).length, 0);
+  try { if (navigator.setAppBadge) total ? navigator.setAppBadge(total) : navigator.clearAppBadge(); } catch (e) {}
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!reg) return;
+    for (const n of await reg.getNotifications()) {
+      const cat = (n.tag || "").startsWith("px-") ? n.tag.slice(3) : "";
+      if (cat && (!(by[cat] || []).length || (page === "needs" && needsTab === cat && document.visibilityState === "visible"))) n.close();
+    }
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncAlerts(); });
 
 // Add a job link: any link (job page, board, Workday, LinkedIn post) goes first in the Applications queue.
 // Home only has the paste box. Adding a link shows a notification; every pasted link is managed on the Leads page, tab "My leads".
@@ -2396,7 +2518,8 @@ function renderHome() {
   }).join("");
   const responded = ["Assessment", "Interview", "Offer", "Rejected"].reduce((n, s) => n + sc[s], 0);
   const rate = st.applied_total ? Math.round(100 * responded / st.applied_total) : 0;
-  $("todayMini").innerHTML = `<div><b>${responded}</b><span class="tm">responses, ${rate}% of applications</span></div>` + (DATA.has_outreach
+  const manualN = (DATA.manual_today || []).length;  // applied by hand on another computer (server.py manual_api), shown as a number only
+  $("todayMini").innerHTML = `<div><b>${manualN}</b><span class="tm">applied manually today</span></div><div><b>${responded}</b><span class="tm">responses, ${rate}% of applications</span></div>` + (DATA.has_outreach
     ? `<div><b>${st.emails_scheduled}</b><span class="tm">outreach emails, ${st.companies_reached} ${st.companies_reached === 1 ? "company" : "companies"}</span></div>`
     : `<div><b>${sc.Interview + sc.Offer}</b><span class="tm">interviews or offers</span></div>`);
 
@@ -2407,11 +2530,6 @@ function renderHome() {
     <button class="pipe-row" data-stage="${esc(s)}"><span class="name"><span class="ink" style="color:${STAGE[s]};display:inline-flex">${ICON[STAGE_ICON[s]]}</span>${esc(s)}</span>
       <span class="track"><i style="width:${sc[s] ? Math.max(4, 100 * sc[s] / max) : 0}%;background:${STAGE[s]}"></i></span><span class="n">${sc[s]}</span></button>`).join("");
 
-  // Latest agent activity: the newest day that has any, four entries.
-  const feed = activityFeed().find(d => d.entries.length);
-  $("homeActivity").innerHTML = feed
-    ? `<div class="day-head">${esc(dayLabel(feed.day))}</div>${feed.entries.slice(0, 4).map(e => evHtml(e, false)).join("")}`
-    : `<div class="empty"><b>No activity yet</b>What the agent does shows up here.</div>`;
 }
 
 /* LinkedIn leads */
@@ -2529,7 +2647,7 @@ function leadCard(l) {
     const qState = l.picked_status
       ? `<div class="lead-state">${esc(pickedLabel)}. ${l.picked_status === "REVIEW" ? "The routine wrote the resume: View resume, or open it to review and approve." : "Open it to see the details."}</div>`
       : `<div class="lead-state">In the queue. The Applications routine writes the resume at its next run (no resume yet), or press Create resume to start it now. If the job needs you it goes to Finish yourself; otherwise the resume shows in Needs you for your review.</div>`;
-    const mkResume = !l.picked_status ? btn("create_resume", "Create resume", "primary", ` title="Runs the full resume flow (resume writer, critique, edit) for this job now"`) : "";
+    const mkResume = !l.picked_resume && !["APPLIED", "REVIEW", "QUESTIONS", "APPROVED"].includes(l.picked_status) ? btn("create_resume", "Create resume", "primary", ` title="Runs the full resume flow (resume writer, critique, edit) for this job now"`) : "";
     const mkEmail = isLink && l.picked_status === "APPLIED" ? btn("create_email", "Create email", "primary", ` title="Writes the outreach email for this applied job"`) : "";
     body = `${qState}<div class="lead-actions">${l.picked_status ? `<button class="btn sm primary" data-job="${esc(l.picked_id)}">Open</button>` : ""}${mkResume}${mkEmail}${qResume}${qLinks}${qMail}${qJob}${l.picked_status ? btn("dismiss", "Dismiss", "", ` title="Hide this card from Leads (the job itself stays in Applications)"`) : btn("unqueue", "Remove from queue")}</div>`;
   }
@@ -2543,7 +2661,8 @@ function leadCard(l) {
     if (status === "WRITING") return `<button class="btn sm" disabled>Writing ${kind}...</button>`;
     return text ? "" : btn("post_" + kind, `Create ${kind}`);
   }).join("");
-  if (postBtns) body = /<div class="lead-actions">/.test(body) ? body.replace(/(<div class="lead-actions">\s*(?:<a [^>]*>[\s\S]*?<\/a>|<button [^>]*>[\s\S]*?<\/button>))/, (m, a) => a + postBtns) : body + `<div class="lead-actions">${postBtns}</div>`;
+  const afterResume = /(<button class="btn sm primary" data-lead-act="create_resume"[^>]*>[^<]*<\/button>)/;
+  if (postBtns) body = afterResume.test(body) ? body.replace(afterResume, (m, a) => a + postBtns) : /<div class="lead-actions">/.test(body) ? body.replace(/(<div class="lead-actions">\s*(?:<a [^>]*>[\s\S]*?<\/a>|<button [^>]*>[\s\S]*?<\/button>))/, (m, a) => a + postBtns) : body + `<div class="lead-actions">${postBtns}</div>`;
   const draftPart = (kind, limit) => {
     const { text, status } = draftState(kind), key = `${l.id}:${kind}`, name = kind === "email" ? "Email" : "LinkedIn note";
     if (status === "FAILED" && !text) return `<div class="lead-state err">${esc(l[`post_${kind}_summary`] || "It did not finish.")} Press Create ${kind} to try again.</div>`;
@@ -2579,7 +2698,7 @@ function renderLeads() {
   $("leadsInfo").dataset.tip = "Tap Refresh to find jobs posted in the last day that fit your profile (Fresh jobs) and LinkedIn hiring posts by people at the hiring company (LinkedIn Post).";
   $("refreshLeads").classList.remove("hidden");
   $("leadSections").innerHTML = Object.entries(LEAD_SECTIONS).map(([k, label]) =>
-    `<button class="ptab ${leadSection === k ? "on" : ""}" role="tab" aria-selected="${leadSection === k}" data-lead-section="${k}">${label}<span class="cnt">${all.filter(l => leadSec(l) === k).length || ""}</span></button>`).join("");
+    `<button class="ptab ${leadSection === k ? "on" : ""}" role="tab" aria-selected="${leadSection === k}" data-lead-section="${k}">${label}<span class="cnt wait">${all.filter(l => leadSec(l) === k && l.status === "NEW").length || ""}</span></button>`).join("");
   const leads = all.filter(l => leadSec(l) === leadSection), filters = LEAD_FILTERS[leadSection];
   $("leadAddLink").classList.toggle("hidden", !["POST", "FINDER"].includes(leadSection));
   const addIco = $("leadAddLink").querySelector(".addlink-ico"); if (!addIco.innerHTML) addIco.innerHTML = ICON.link;
@@ -2671,6 +2790,7 @@ function renderNeeds() {
     : `<div class="card"><div class="empty"><b>${emptyTitle}</b>${emptyText}</div></div>`;
   $("needList").insertAdjacentHTML("beforeend", ADDON.needsExtra.map(f => f(tab)).join(""));
   syncDock();
+  syncAlerts();
   if (docked()) autoOpen(list);
 }
 
@@ -2767,7 +2887,7 @@ function renderApps() {
   $("rows").innerHTML = jobs.length ? jobs.map(j => {
     const pdf = resumeOf(j), n = matchNum(j.match);
     return `<tr class="row" data-job="${esc(j.id)}">
-      <td data-c="co"><div class="who">${av(j.company)}<div><div class="t1">${esc(j.company)}</div><div class="t2">${esc(j.title)}</div></div></div></td>
+      <td data-c="co"><div class="who">${av(j.company)}<div><div class="t1">${esc(j.company)}${manualTag(j)}</div><div class="t2">${esc(j.title)}</div></div></div></td>
       <td class="nowrap" data-c="stage">${jobBadge(j)}${j.override.stage ? '<span class="mini-note">set by you</span>' : ""}</td>
       <td data-c="match">${n != null ? ring(n, 32) : j.match ? `<span class="t3">${esc(j.match)}</span>` : '<span class="t3">-</span>'}</td>
       <td class="nowrap" data-c="via">${viaChip(j.source)}<span class="when">${fmtWhen(j.run_time, false)}</span></td>
@@ -2882,7 +3002,8 @@ function reviewPanel(j) {
   if (j.status === "REVIEW") return resumeReview(j);
   if (j.status === "QUESTIONS") return questionForm(j);
   if (j.status === "APPROVED") return `<div class="d-sec"><div class="note ok" style="margin:0">${ICON.check}<div><b>Approved</b>
-    <div class="t2">The application routine applies it on its next run.</div></div></div>`;
+    <div class="t2">The application routine applies it on its next run.</div></div></div>
+    <div class="save-row" style="margin-top:10px"><button class="btn" data-review="unapprove">Undo approval (back to review)</button></div>`;
   return "";
 }
 
@@ -3030,7 +3151,7 @@ function openJob(id) {
       const res = await fetch("/api/agent-job", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ folder: j.folder, note }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || res.status);
-      toast("Sent to the JobHunt chat (" + (data.chat || "JobHunt") + ")");
+      toast("Sent to the Proxa chat (" + (data.chat || "Proxa") + ")");
     } catch (e) { toast(String(e.message || e)); }
   };
   $("dClose").onclick = () => { if (closeJob()) dockOff = true; };
@@ -3111,6 +3232,9 @@ async function reviewAction(action, button) {
     if (action === "approve") {
       await post("/api/review", { folder: j.folder, action: "approve" });
       done = `Approved ${j.company}. The routine applies it on its next run.`;
+    } else if (action === "unapprove") {
+      await post("/api/review", { folder: j.folder, action: "unapprove" });
+      done = `Undid approval for ${j.company}. It is back in review.`;
     } else if (action === "reject") {
       await post("/api/review", { folder: j.folder, action: "reject", reason: $("rejectReason").value.trim() });
       done = `Rejected ${j.company}. The routine will not apply.`;
@@ -3184,7 +3308,7 @@ async function toggleArchive(id) {
 
 /* Aside: the chats of the Aside app. server.py reads them through the Aside CLI and each chat's messages.jsonl;
    nothing here starts Aside. Polls only while this page is open and the tab is visible. */
-let aiChats = null, aiErr = "", aiOpen = null, aiChat = null, aiFilter = "jh", aiMode = "queue", aiTimer = null, aiListAt = 0, aiSig = "", aiBusy = false;
+let aiChats = null, aiErr = "", aiOpen = null, aiChat = null, aiFilter = "jh", aiMode = "queue", aiTimer = null, aiListAt = 0, aiSig = "", aiBusy = false, aiNewing = false;
 const aiMq = window.matchMedia("(max-width: 1000px)"); // same breakpoint as the .ai-* CSS (a list, then one chat at a time)
 const aiState = c => c.status === "idle" ? "idle" : c.status === "errored" || c.status === "interrupted" ? "err" : "run";
 const aiRunning = () => !!(aiChat && aiChat.running) || (aiChats || []).some(c => c.id === aiOpen && aiState(c) === "run");
@@ -3210,7 +3334,7 @@ function renderAiList() {
   if (!aiChats) { box.innerHTML = aiErr ? `<div class="ai-empty"><b>${esc(aiErr)}</b><button class="btn sm" data-ai="retry">Try again</button></div>` : `<div class="ai-empty">Loading chats...</div>`; return; }
   const jh = aiChats.filter(c => c.jobhunt), rows = aiFilter === "jh" ? jh : aiChats;
   const sub = c => { const s = aiState(c); return s === "run" ? "Working now" : s === "err" ? (c.status === "errored" ? "Stopped with an error" : "Interrupted") : c.unread ? "New activity" : "Idle"; };
-  box.innerHTML = `<div class="ai-tabs"><button class="ai-pill ${aiFilter === "jh" ? "on" : ""}" data-ai="filter" data-v="jh">JobHunt ${jh.length}</button>`
+  box.innerHTML = `<div class="ai-tabs"><button class="ai-pill ${aiFilter === "jh" ? "on" : ""}" data-ai="filter" data-v="jh">Proxa ${jh.length}</button>`
     + `<button class="ai-pill ${aiFilter === "all" ? "on" : ""}" data-ai="filter" data-v="all">All ${aiChats.length}</button></div>`
     + (aiErr ? `<div class="ai-err">${esc(aiErr)}</div>` : "")
     + (rows.length ? rows.map(c => { const s = aiState(c);
@@ -3221,7 +3345,7 @@ function renderAiList() {
 function buildAiShell() {
   const c = (aiChats || []).find(x => x.id === aiOpen);
   $("aiChat").innerHTML = `<div class="ai-head"><button class="btn sm ai-back" data-ai="back"><span style="display:inline-flex;transform:scaleX(-1)">${ICON.chev}</span>Chats</button>`
-    + `<h2>${esc(c ? c.title : "Chat")}</h2><span id="aiState"></span><button class="btn sm danger" id="aiStop" data-ai="stop" style="display:none">Stop</button></div>`
+    + `<h2>${esc(c ? c.title : "Chat")}</h2><span id="aiState"></span><button class="btn sm danger" id="aiStop" data-ai="stop" style="display:none">Stop</button><button class="btn sm danger" id="aiDelete" data-ai="delete">Delete</button></div>`
     + `<div class="ai-msgs" id="aiMsgs"></div>`
     + `<div class="ai-compose"><textarea id="aiText" rows="2" maxlength="4000" placeholder="Message this chat" aria-label="Message this chat"></textarea>`
     + `<div class="ai-bar"><span id="aiModes"></span><span class="grow"></span><span class="ai-note" id="aiNote"></span>${vpBar("ai")}<button class="btn primary" id="aiSend" data-ai="send">Send</button></div></div>`;
@@ -3257,6 +3381,7 @@ function updateAiChat() {
 }
 function renderAside() {
   renderAiList();
+  if (aiNewing && !aiOpen) return; // the new chat form is open: never redraw over it
   if (aiOpen) updateAiChat();
   else $("aiChat").innerHTML = `<div class="ai-empty"><b>Pick a chat</b>Open one to read it and send it a message.</div>`;
 }
@@ -3277,11 +3402,11 @@ async function aiRefresh() {
     await Promise.all(jobs);
   } finally { aiBusy = false; }
   if (page !== "aside") return;
-  if (!aiOpen && !aiMq.matches && aiChats && aiChats.length) { const c = aiChats.find(x => x.jobhunt) || aiChats[0]; openAiChat(c.id, true); return; }
+  if (!aiOpen && !aiNewing && !aiMq.matches && aiChats && aiChats.length) { const c = aiChats.find(x => x.jobhunt) || aiChats[0]; openAiChat(c.id, true); return; }
   renderAside();
 }
 function openAiChat(id, keepScroll) {
-  aiOpen = id; aiChat = null; aiSig = "";
+  aiOpen = id; aiChat = null; aiSig = ""; aiNewing = false;
   $("aiWrap").classList.add("open");
   buildAiShell(); renderAside(); aiRefresh();
   if (!keepScroll) scrollTo(0, 0);
@@ -3335,14 +3460,14 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-vp]"); if (!b) return;
   const key = b.dataset.vpKey, a = b.dataset.vp;
   if (a === "mic") vpMic(key, b);
-  else if (a === "pic") { vpFileKey = key; let f = $("vpFile"); if (!f) { f = document.createElement("input"); f.type = "file"; f.accept = "image/*"; f.id = "vpFile"; f.className = "hidden"; f.addEventListener("change", ev => { vpAttach(vpFileKey, ev.target.files[0]); ev.target.value = ""; }); document.body.appendChild(f); } f.click(); }
+  else if (a === "pic") { vpFileKey = key; let f = $("vpFile"); if (!f) { f = document.createElement("input"); f.type = "file"; f.accept = "image/*"; f.multiple = true; f.id = "vpFile"; f.className = "hidden"; f.addEventListener("change", ev => { const files = [...ev.target.files]; ev.target.value = ""; (async () => { for (const file of files) await vpAttach(vpFileKey, file); })(); }); document.body.appendChild(f); } f.click(); }
   else if (a === "clear") vpClear(key);
 });
 function aiNewShell() {
-  aiOpen = null; aiChat = null; aiSig = "";
+  aiOpen = null; aiChat = null; aiSig = ""; aiNewing = true;
   $("aiWrap").classList.add("open");
-  $("aiChat").innerHTML = `<div class="ai-head"><button class="btn sm ai-back" data-ai="back"><span style="display:inline-flex;transform:scaleX(-1)">${ICON.chev}</span>Chats</button><b style="margin-left:8px">New chat in the JobHunt folder</b></div>`
-    + `<div class="ai-msgs"><div class="ai-empty"><b>Start a new chat</b>It opens a new Aside chat that works in your JobHunt folder and reads its rules first. Write what you want done, by typing, voice or a picture.</div></div>`
+  $("aiChat").innerHTML = `<div class="ai-head"><button class="btn sm ai-back" data-ai="back"><span style="display:inline-flex;transform:scaleX(-1)">${ICON.chev}</span>Chats</button><b style="margin-left:8px">New chat in the Proxa folder</b></div>`
+    + `<div class="ai-msgs"><div class="ai-empty"><b>Start a new chat</b>It opens a new Aside chat that works in your Proxa folder and reads its rules first. Write what you want done, by typing, voice or a picture.</div></div>`
     + `<div class="ai-compose"><textarea id="aiNewText" rows="3" maxlength="4000" placeholder="What should the new chat do?" aria-label="First message of the new chat"></textarea>`
     + `<div class="ai-bar"><span class="grow"></span>${vpBar("ainew")}<button class="btn primary" id="aiNewGo" data-ai="newgo" type="button">Start chat</button></div></div>`;
   $("aiNewText").focus();
@@ -3382,17 +3507,23 @@ async function aiStopChat() {
   try { await post("/api/aside/stop", { id: aiOpen }); toast("Stopped."); aiListAt = 0; setTimeout(aiRefresh, 1200); }
   catch (e) { toast("Could not stop it: " + e.message); }
 }
+async function aiDeleteChat() {
+  if (!aiOpen || !confirm("Delete this chat? This cannot be undone.")) return;
+  try { await post("/api/aside/delete", { id: aiOpen }); toast("Deleted."); aiOpen = null; aiChat = null; aiListAt = 0; aiChats = (aiChats || []).filter(c => c.id !== aiOpen); setTimeout(aiRefresh, 800); }
+  catch (e) { toast("Could not delete it: " + e.message); }
+}
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-ai]"); if (!b) return;
   const a = b.dataset.ai;
   if (a === "open") openAiChat(b.dataset.id);
-  else if (a === "back") { aiOpen = null; aiChat = null; aiSig = ""; $("aiWrap").classList.remove("open"); renderAside(); scrollTo(0, 0); }
+  else if (a === "back") { aiOpen = null; aiChat = null; aiSig = ""; aiNewing = false; $("aiWrap").classList.remove("open"); renderAside(); scrollTo(0, 0); }
   else if (a === "filter") { aiFilter = b.dataset.v; renderAiList(); }
   else if (a === "mode") { aiMode = b.dataset.v; updateAiChat(); }
   else if (a === "send") aiSendMsg();
   else if (a === "new") aiNewShell();
   else if (a === "newgo") aiNewGo();
   else if (a === "stop") aiStopChat();
+  else if (a === "delete") aiDeleteChat();
   else if (a === "retry") { aiErr = ""; aiRefresh(); }
 });
 document.addEventListener("keydown", e => { if (e.target.id === "aiText" && e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); aiSendMsg(); } });
@@ -3472,7 +3603,7 @@ document.addEventListener("click", e => {
     if (goTo && LEAD_FILTERS[leadSection][goTo]) leadFilter = goTo;
     const body = { id: leadAct.dataset.leadId, action: leadAct.dataset.leadAct };
     ADDON.leadActBody.forEach(f => f(body, leadAct));
-    if (/^create_/.test(body.action)) leadPost("/api/lead", body).then(ok => { if (ok) toast("Sent to the JobHunt chat. It will appear in Needs you when ready."); }); else leadPost("/api/lead", body);
+    if (/^create_/.test(body.action)) leadPost("/api/lead", body).then(ok => { if (ok) toast("Sent to the Proxa chat. It will appear in Needs you when ready."); }); else leadPost("/api/lead", body);
     return;
   }
   const draftCopy = t.closest("[data-draft-copy]");

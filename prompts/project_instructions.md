@@ -1,3 +1,3 @@
 # Moved
 
-The project instructions now live in AGENTS.md at the JobHunt root (one copy only). Read AGENTS.md instead.
+The project instructions now live in AGENTS.md at the Proxa root (one copy only). Read AGENTS.md instead.
