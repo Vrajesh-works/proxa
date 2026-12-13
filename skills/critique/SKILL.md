@@ -1,5 +1,5 @@
 ---
-description: Critique a tailored resume (resume.tex) against its job description for the Proxa routine: 8-part score, AI scan, ranked fixes. Writes critique.md in the job folder.
+description: "Critique a tailored resume (resume.tex) against its job description for the Proxa routine: 8-part score, AI scan, ranked fixes. Writes critique.md in the job folder."
 user-invocable: true
 ---
 

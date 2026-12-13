@@ -1,5 +1,5 @@
 ---
-description: Refine a tailored resume (resume.tex) in a Proxa job folder using critique.md. Applies the fixes within the candidate's rules, rebuilds, and checks it. Last step before the candidate's review.
+description: "Refine a tailored resume (resume.tex) in a Proxa job folder using critique.md. Applies the fixes within the candidate's rules, rebuilds, and checks it. Last step before the candidate's review."
 user-invocable: true
 ---
 
